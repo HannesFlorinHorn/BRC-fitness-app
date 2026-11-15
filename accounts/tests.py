@@ -261,3 +261,10 @@ def test_logged_in_athletes_keep_the_app_header_on_legal_pages(client):
 
     assert 'class="topbar"' in page
     assert 'class="landing-header"' not in page
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("name", ["privacy", "legal_notice"])
+def test_legal_pages_lead_back_to_the_landing_page(client, name):
+    page = client.get(reverse(name)).content.decode()
+    assert f'<a class="button secondary" href="{reverse("landing")}">Zurück</a>' in page
