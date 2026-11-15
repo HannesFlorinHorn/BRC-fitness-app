@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-11-15. Current milestone: **2**.
+Last updated: 2026-11-15. Current milestone: **2.1**.
 
 Goal: the training season has already started, so the first priority is a small, reliable app that collects data. Everything fancy comes later.
 
@@ -60,39 +60,42 @@ Goal: colleagues can reach it over HTTPS and start logging.
 
 Everything else from 1.3 moved to Milestone 2 (first block) on 2026-11-15.
 
-## Milestone 2: make it useful
+## Milestone 2.1: secure the server and open up
 
-Carried over from 1.3. Do these first, the server holds real data now:
+Goal: the real data is safe on the server, and new people can find the app and register. Work in this order; registration and the landing page each get their own plan, agreed with the owner, before coding.
 
-- [ ] Only nginx may reach Gunicorn: `config/gunicorn.conf.py` still binds to `0.0.0.0:8000`. Make the address configurable (`GUNICORN_BIND`) and allow port 8000 in the container's firewall only from the NAS's nginx address
-- [ ] Nightly SQLite backup copied off the server (off the NAS too); restore tested once
-- [ ] Nightly `python manage.py clearsessions` to delete expired logins from the database
-- [ ] Deploy script on the server: backup, `git pull`, `pip install`, `migrate`, `collectstatic`, restart the service
+- [ ] Only nginx may reach Gunicorn: `config/gunicorn.conf.py` still binds to `0.0.0.0:8000`. Make the address configurable (`GUNICORN_BIND`) and allow port 8000 in the container's firewall only from the NAS's nginx address (ask the friend for it). Priority: high
+- [ ] Nightly SQLite backup copied off the server (off the NAS too); restore tested once. Priority: high
+- [ ] Nightly `python manage.py clearsessions` to delete expired logins, in the same nightly job as the backup. Priority: low
+- [ ] Deploy script on the server: backup, `git pull`, `pip install`, `migrate`, `collectstatic`, restart the service, show its status; stops at the first error. Priority: medium
+- [ ] Server setup in the repo: copy of the systemd service file and a short `docs/SERVER.md` (no secrets, no domain), so the container can be rebuilt or moved to the Pi. Priority: low
+- [ ] Legal texts: name the host (the friend running the NAS) in the privacy notice (section 6), data processing agreement with him, cover registration and how to request deletion, update the date; have both legal texts checked. Priority: high
+- [ ] Registration (details to be agreed with the owner first, starting with who may register: open, invite code or owner approval). Consent to the privacy notice at sign-up. Includes the old colleague-accounts task: consent from athletes who already have accounts and a one-page "how to log in" note
+- [ ] Simple landing page (details to be agreed with the owner)
+- [x] Retire `run_training.sh` on the laptop (it would start a second, diverging copy of the data)
+
+Done when: Gunicorn is reachable only through nginx, a nightly off-server backup has been restored once, updates run through the deploy script, and a new person can register under the agreed rules after accepting the updated privacy notice.
+
+## Milestone 2.2: make it useful
+
 - [ ] Container hardening: SSH keys only, automatic security updates, journald size limit so logs cannot fill the disk
-- [ ] Retire `run_training.sh` on the laptop (it would start a second, diverging copy of the data)
 - [ ] Raise HSTS (`SECURE_HSTS_SECONDS`) from 1 hour to 1 year once HTTPS has run stably for a few weeks
-- [ ] Limit failed login attempts (e.g. `django-axes`; new dependency, ask first)
-- [ ] Two-factor login for staff accounts (to be planned with the owner)
-- [ ] Move the admin away from the well-known `/admin/` address
-- [ ] Name the host (the friend running the NAS) in the privacy notice (section 6), data processing agreement with him, update the date; have both legal texts checked
-- [ ] Accounts created for colleagues, a one-page "how to log in" note, consent for storing their data
-
-New features:
-
 - [ ] Progress charts: estimated 1RM per exercise, weekly volume, personal records
 - [ ] Coach overview page (athletes, last session, consistency) instead of the admin
 - [ ] Edit and delete sessions, exercise catalog page, CSV export
 - [ ] Session notes field back in the athlete pages, without losing typed text (e.g. notes asked on a finish page, or autosaved). The backend still stores notes; only the field was removed in 1.2.
-- [ ] Deload weeks for Methode 1 (every 4th week) and Methode 2 (after 2-3 cycles); decide the weight rule and how deload weeks are chosen
+- [ ] Deload weeks for Methode 1 (every 4th week) and Methode 2 (after 2-3 cycles); decide the weight rule and how deload weeks are chosen (ask the coach early, so this is not blocked)
 - [ ] "My plans" page: athletes create their own plans, add and reorder exercises (model exists since 1.1; until then plans are created in the admin)
-- [ ] Simple landing page (details to be agreed with the owner)
-- [ ] Register mechanism (details to be agreed with the owner; `CLAUDE.md` currently says no signup page)
 - [ ] Feedback field (details to be agreed with the owner)
 - [ ] Session log shows which exercises are still open vs done. Decide when a weight exercise counts as done (first set, marked by the athlete, or target sets reached once the Methode rules exist) and how strong the highlight is (a red border on every open card was too much).
-- [ ] More tests, especially for permissions
+- [ ] Forgotten password: at least a hint on the login page whom to contact (the owner resets it in the admin); reset by email only later, it needs an email provider
+- [ ] Notice when something fails: alert when the nightly backup did not run, uptime check for the app (an outside service; ask first)
 
 ## Milestone 3: phone polish
 
+- [ ] Limit failed login attempts (e.g. `django-axes`; new dependency, ask first; needs the visitor's real IP from nginx)
+- [ ] Two-factor login for staff accounts (to be planned with the owner)
+- [ ] Move the admin away from the well-known `/admin/` address
 - [ ] Better logging screens (steppers, rest timer, keep screen awake)
 - [ ] Optional Home Screen shortcut
 - [ ] Draft of the running session kept locally and uploaded when online
@@ -145,5 +148,6 @@ New features:
 - 2026-11-13: **Gunicorn** 26.2.0 (27 was only days old): 2 workers, 30 s timeout, workers recycled after about 1000 requests, no access log (Caddy logs requests). `forwarded_allow_ips` stays at its default, because Django reads `X-Forwarded-Proto` itself; a test proves HTTPS detection works even when Gunicorn does not trust the proxy.
 - 2026-11-14: **Hosting on a friend's NAS** instead of a VPS: an LXD container running Gunicorn as a systemd service, the friend's existing nginx in front (it handles HTTPS), a DuckDNS domain. Replaces Caddy and Docker Compose (the friend prefers no Docker). Entries above that mention Caddy now mean nginx.
 - 2026-11-15: **Milestone 1.3 done**: the app is live with the real database. The open 1.3 tasks (backups off the server, Gunicorn reachable only from nginx, hardening, login limits, legal texts, colleague accounts) moved to the top of Milestone 2. Current milestone is now 2.
-- Open: deload rules of Methode 1 and 2 (Milestone 2).
+- 2026-11-15: **Milestone 2 split into 2.1 and 2.2.** 2.1 secures the server (Gunicorn only via nginx, off-server backups, deploy script, server setup in the repo), updates the legal texts and adds registration and a landing page; everything else goes to 2.2. Login limits, two-factor login for staff and moving the admin go to Milestone 3. Dropped: "more tests" as its own task (the permission-test rule in `CLAUDE.md` stays) and an account deletion feature (deletion requests are handled by the owner, as the privacy notice will say). Current milestone is now 2.1.
+- Open: deload rules of Methode 1 and 2 (Milestone 2.2).
 - 2026-11-05: The athlete page for building own plans moves to **Milestone 2**. Until then, plans are created in the admin.

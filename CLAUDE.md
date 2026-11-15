@@ -12,7 +12,7 @@ Small Django web app for a training group (about 10 people). Athletes log traini
 
 - Python + Django, server-rendered pages (Django templates and forms). No separate API and no JavaScript framework.
 - Database: **SQLite** (one file, `db.sqlite3`, never committed to Git; `DATABASE_PATH` moves it, e.g. outside the project folder on the server). WAL mode, so `db.sqlite3-wal` and `db.sqlite3-shm` belong to it.
-- Login: Django's built-in auth with a custom user model (`accounts.User`, email as the login field, no username). Accounts are created by the owner in the Django admin. No signup page and no email sending.
+- Login: Django's built-in auth with a custom user model (`accounts.User`, email as the login field, no username). Accounts are created by the owner in the Django admin. No signup page and no email sending yet; registration comes in Milestone 2.1 (rules to be agreed with the owner first).
 - Styling: Pico.css (a single CSS file) plus a small `static/css/custom.css` that applies the design tokens. No JS build step.
 - Static files: WhiteNoise serves them with DEBUG off, from `staticfiles/` (fingerprinted names). Run `collectstatic` before every start with DEBUG off, or every page fails with "Missing staticfiles manifest entry".
 - Settings via environment variables (`.env`, gitignored; keep `.env.example` up to date).
@@ -75,7 +75,7 @@ Logs: warnings and errors (server errors, Methode fallbacks, security warnings) 
 
 ## Rules for working in this repo
 
-- Make a short plan before larger changes, then work in small steps. Commit after each working step with a clear message.
+- Before writing any code, present a short plan to the owner and wait for their approval. Then work in small steps. Commit after each working step with a clear message.
 - Run `pytest` and `makemigrations --check` before saying a task is done.
 - Never edit an existing migration after it was applied to data that matters. Add a new one.
 - Ask before adding any dependency. Keep `requirements.txt` pinned.
@@ -91,7 +91,7 @@ Logs: warnings and errors (server errors, Methode fallbacks, security warnings) 
 
 ## Methode
 
-Most exercises are Methode 1 or Methode 2; some (e.g. Planks, Abs) have none. The Methode defines the training plan logic: how many reps per set the athlete must reach and how the weight changes across sets and sessions. The rules are written down in `docs/METHODE_RULES.md`; the app suggests targets and weights from them (Milestone 1.2). Deload weeks come in Milestone 2.
+Most exercises are Methode 1 or Methode 2; some (e.g. Planks, Abs) have none. The Methode defines the training plan logic: how many reps per set the athlete must reach and how the weight changes across sets and sessions. The rules are written down in `docs/METHODE_RULES.md`; the app suggests targets and weights from them (Milestone 1.2). Deload weeks come in Milestone 2.2.
 
 ## UI language
 
@@ -99,4 +99,4 @@ English for all UI text, code, comments and commits. Exception: the legal notice
 
 ## Open questions (ask the owner, do not guess)
 
-1. Deload weeks for Methode 1 and 2: which weight applies (Set 2 weight or −30 %) and how deload weeks are chosen (marked by the coach or counted automatically). Milestone 2.
+1. Deload weeks for Methode 1 and 2: which weight applies (Set 2 weight or −30 %) and how deload weeks are chosen (marked by the coach or counted automatically). Milestone 2.2.
