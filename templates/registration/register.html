@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 
 {% block title %}Create account{% endblock %}
-{% block heading %}Create account{% endblock %}
+{% block header %}{% include "_public_header.html" %}{% endblock %}
 
 {% block content %}
+  <h1 class="page-title">Create account</h1>
   {% if not registration_open %}
     <p>Registration is closed at the moment.</p>
     <p><a href="{% url 'login' %}">Back to log in</a></p>

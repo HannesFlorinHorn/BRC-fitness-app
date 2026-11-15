@@ -222,3 +222,42 @@ def test_search_engines_are_asked_not_to_list_public_pages(client, name):
 def test_pages_offer_a_home_screen_icon(client):
     page = client.get(reverse("landing")).content.decode()
     assert '<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">' in page
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "name, log_in_button, sign_up_button",
+    [
+        ("landing", True, True),
+        ("login", False, True),
+        ("register", True, False),
+        ("privacy", True, True),
+        ("legal_notice", True, True),
+    ],
+)
+def test_public_pages_share_one_header_without_a_button_to_themselves(
+    client, open_registration, name, log_in_button, sign_up_button
+):
+    page = client.get(reverse(name)).content.decode()
+
+    assert 'class="landing-header"' in page
+    assert ('class="button" href="/login/"' in page) is log_in_button
+    assert ('class="button outline" href="/register/"' in page) is sign_up_button
+
+
+@pytest.mark.django_db
+def test_section_links_lead_back_to_the_landing_page(client):
+    page = client.get(reverse("login")).content.decode()
+
+    assert 'href="/#features"' in page
+    assert 'href="/#install"' in page
+
+
+@pytest.mark.django_db
+def test_logged_in_athletes_keep_the_app_header_on_legal_pages(client):
+    log_in(client)
+
+    page = client.get(reverse("privacy")).content.decode()
+
+    assert 'class="topbar"' in page
+    assert 'class="landing-header"' not in page

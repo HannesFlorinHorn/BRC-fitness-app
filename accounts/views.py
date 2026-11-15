@@ -8,12 +8,9 @@ from .forms import RegistrationForm
 
 
 class LoginView(auth_views.LoginView):
-    """Django's login page, plus the "Create account" link while registration is open."""
+    """Django's login page; logged-in users go straight to their history."""
 
     redirect_authenticated_user = True
-
-    def get_context_data(self, **kwargs):
-        return super().get_context_data(registration_open=bool(settings.REGISTRATION_CODE), **kwargs)
 
 
 @login_not_required
@@ -21,7 +18,7 @@ def landing(request):
     """The public front page. Logged-in athletes go straight to their history."""
     if request.user.is_authenticated:
         return redirect(settings.LOGIN_REDIRECT_URL)
-    return render(request, "landing.html", {"registration_open": bool(settings.REGISTRATION_CODE)})
+    return render(request, "landing.html")
 
 
 @login_not_required
@@ -32,14 +29,14 @@ def register(request):
     if request.user.is_authenticated:
         return redirect(settings.LOGIN_REDIRECT_URL)
     if not settings.REGISTRATION_CODE:
-        return render(request, "registration/register.html", {"registration_open": False})
+        return render(request, "registration/register.html")
 
     form = RegistrationForm(request.POST or None, initial={"club_code": request.GET.get("code", "")})
     if request.method == "POST" and form.is_valid():
         user = form.save()
         login(request, user)
         return redirect(settings.LOGIN_REDIRECT_URL)
-    return render(request, "registration/register.html", {"registration_open": True, "form": form})
+    return render(request, "registration/register.html", {"form": form})
 
 
 class LogoutView(auth_views.LogoutView):

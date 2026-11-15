@@ -1,0 +1,24 @@
+{% load static %}
+{# Header of every public page (landing, log in, sign up, legal), so it keeps its size from page to page. #}
+{% with page=request.resolver_match.url_name %}
+<header class="landing-header" id="top">
+  <div class="landing-header-inner">
+    <a class="brand" href="{% if page == 'landing' %}#top{% else %}{% url 'landing' %}{% endif %}">
+      <img src="{% static 'img/logo_fahne.png' %}" alt="">
+      <span>BRC Training</span>
+    </a>
+    <nav class="landing-nav" aria-label="Sections">
+      <a href="{% if page != 'landing' %}{% url 'landing' %}{% endif %}#features">Features</a>
+      <a href="{% if page != 'landing' %}{% url 'landing' %}{% endif %}#install">Install</a>
+    </nav>
+    <div class="landing-actions">
+      {% if registration_open and page != 'register' %}
+        <a class="button outline" href="{% url 'register' %}">Sign up</a>
+      {% endif %}
+      {% if page != 'login' %}
+        <a class="button" href="{% url 'login' %}">Log in</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+{% endwith %}

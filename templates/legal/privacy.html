@@ -3,8 +3,10 @@
 {% block lang %}de{% endblock %}
 {% block title %}Datenschutz{% endblock %}
 {% block heading %}Datenschutz{% endblock %}
+{% block header %}{% if user.is_authenticated %}{{ block.super }}{% else %}{% include "_public_header.html" %}{% endif %}{% endblock %}
 
 {% block content %}
+  {% if not user.is_authenticated %}<h1 class="page-title">Datenschutz</h1>{% endif %}
   <div class="legal">
     <p class="muted">Stand: 15. November 2026</p>
 

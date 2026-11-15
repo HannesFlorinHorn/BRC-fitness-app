@@ -355,6 +355,16 @@ a.button.outline:hover { background: var(--secondary-container); }
 /* Very narrow phones: the flag alone is the brand, so both buttons still fit. */
 @media (max-width: 22rem) { .brand span { display: none; } }
 
+/* Page title on public pages, where the shared header holds no title. */
+.page-title {
+  margin: 1.5rem 0 1rem;
+  font-family: Inter, sans-serif;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
 /* Section headings stay clear of the sticky header after a jump. */
 .landing-section { padding: 2rem 0 1rem; scroll-margin-top: 7rem; }
 .landing-section + .landing-section { border-top: 1px solid var(--outline); }
