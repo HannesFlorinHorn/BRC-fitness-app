@@ -298,8 +298,10 @@ html { scroll-behavior: smooth; }
   position: sticky;
   top: 0;
   z-index: 10;
+  /* Pico pads every body > header; this one sets its own spacing. */
+  padding: 0;
   border-bottom: 1px solid var(--outline);
-  background: rgba(249, 249, 255, 0.96);
+  background: var(--surface);
 }
 /* Phone: brand and buttons on the first row, the section links below.
    Wider screens: all in one row. */
@@ -376,6 +378,16 @@ a.button.outline:hover { background: var(--secondary-container); }
 .feature p { margin: 0; }
 .feature ol { margin: 0; padding-left: 1.25rem; }
 .feature li { margin-bottom: 0.375rem; }
+/* App screenshots (demo data only, never real athletes): phone-shaped, centred. */
+.feature img {
+  display: block;
+  width: 100%;
+  max-width: 15rem;
+  height: auto;
+  margin: 1rem auto 0;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-lg);
+}
 
 /* Sets the Methode suggests but nobody has logged yet */
 table.sets tr.planned td { color: var(--faint); font-weight: 400; }
