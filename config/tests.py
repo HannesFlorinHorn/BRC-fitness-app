@@ -187,3 +187,10 @@ def test_gunicorn_serves_pages_and_static_files_behind_nginx(tmp_path):
     finally:
         server.terminate()
         server.wait(timeout=10)
+
+
+def test_deploy_script_is_valid_bash_and_executable():
+    script = BASE_DIR / "deploy" / "deploy.sh"
+    assert os.access(script, os.X_OK)
+    result = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
