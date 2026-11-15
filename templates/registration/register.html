@@ -46,8 +46,9 @@
 
       <label class="consent">
         {{ form.privacy_consent }}
-        I have read the <a href="{% url 'privacy' %}" target="_blank" rel="noopener">privacy notice</a>
-        and agree that my training data is stored.
+        {# One span, so the flex line has two columns (box, text) and the sentence wraps normally. #}
+        <span>I have read the <a href="{% url 'privacy' %}" target="_blank" rel="noopener">privacy notice</a>
+        and agree that my training data is stored.</span>
       </label>
       {% for error in form.privacy_consent.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
 
