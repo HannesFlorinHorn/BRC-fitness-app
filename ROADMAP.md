@@ -66,20 +66,20 @@ Goal: the real data is safe on the server, and new people can find the app and r
 
 - [ ] Nightly SQLite backup copied off the server (off the NAS too); restore tested once. Priority: high
 - [ ] Nightly `python manage.py clearsessions` to delete expired logins, in the same nightly job as the backup. Priority: low
-- [ ] Deploy script on the server: backup, `git pull`, `pip install`, `migrate`, `collectstatic`, restart the service, show its status; stops at the first error. Priority: medium
+- [x] Deploy script `deploy/deploy.sh`: refuses local changes, backup with `backup_db` (last 10 in `~/backups`), fast-forward pull, install, migrate, collectstatic, check, restart, smoke test of the login page; prints how to go back on failure. Dry-run tested against a throwaway clone; the first real run is the 2.1 deploy
 - [ ] Server setup in the repo: copy of the systemd service file and a short `docs/SERVER.md` (no secrets, no domain), so the container can be rebuilt or moved to the Pi. Priority: low
 - [x] Privacy notice updated (2026-11-15): registration with the club code and consent checkbox, no access logs stored, hosting on a privately run server in Germany (host not named, no data processing agreement: owner's decision)
 - [ ] Have both legal texts checked before the invite link goes out. Ask the friend to confirm nginx keeps no access or error logs with IP addresses for this domain, or the privacy notice is wrong. Priority: high
 - [x] Registration with the club code and invite link (`/register/?code=...`), consent checkbox, newest accounts first in the admin. Existing athletes are informed by the owner; the "how to log in" note was dropped (the invite link replaces it)
 - [x] Landing page at `/` (history moved to `/history/`; logged-in athletes are sent there): sticky header with section links, Sign up (while registration is open) and Log in; a Features section with screenshots from a demo database (never real data) and an Install section with home screen steps for iPhone and Android; home screen icon from the club flag; `noindex` on every page
-- [ ] Deploy 2.1 to the server (by the owner, at the end of the milestone): back up, pull, `collectstatic`, restart; check that registration is closed, then set `REGISTRATION_CODE` (three words with hyphens), restart and register once with a test account via the invite link. Send the link around only after the legal check
+- [ ] Deploy 2.1 to the server (by the owner, at the end of the milestone). The script is not on the server yet, so the first time: back up by hand (`sqlite3 <DATABASE_PATH> ".backup '<file>'"` or `cp` with the service stopped), `git pull`, then `./deploy/deploy.sh --now`. Then check that registration is closed, then set `REGISTRATION_CODE` (three words with hyphens), restart and register once with a test account via the invite link. Send the link around only after the legal check
 - [x] Retire `run_training.sh` on the laptop (it would start a second, diverging copy of the data)
 
 Done when: a nightly off-server backup has been restored once, updates run through the deploy script, and a new person can register under the agreed rules after accepting the updated privacy notice.
 
 ## Milestone 2.2: make it useful
 
-- [ ] Only nginx may reach Gunicorn: `config/gunicorn.conf.py` still binds to `0.0.0.0:8000`. Make the address configurable (`GUNICORN_BIND`, default `127.0.0.1:8000`) and set up a firewall in the container (`ufw`): port 8000 only from nginx's address, SSH only from the VPN, everything else incoming blocked. The container has its own IP in the friend's home network, so today any device there can reach Gunicorn and SSH directly. Needed before the login limit in Milestone 3
+- [ ] Only nginx may reach Gunicorn: `config/gunicorn.conf.py` still binds to `0.0.0.0:8000`. Make the address configurable (`GUNICORN_BIND`, default `127.0.0.1:8000`) and set up a firewall in the container (`ufw`): port 8000 only from nginx's address, SSH only from the VPN, everything else incoming blocked. The container has its own IP in the friend's home network, so today any device there can reach Gunicorn and SSH directly. Needed before the login limit in Milestone 3. When the bind address changes, set `SMOKE_URL` for `deploy/deploy.sh`
 - [ ] Container hardening: SSH keys only, automatic security updates, journald size limit so logs cannot fill the disk
 - [ ] Raise HSTS (`SECURE_HSTS_SECONDS`) from 1 hour to 1 year once HTTPS has run stably for a few weeks
 - [ ] Progress charts: estimated 1RM per exercise, weekly volume, personal records
@@ -156,5 +156,6 @@ Done when: a nightly off-server backup has been restored once, updates run throu
 - 2026-11-15: **Privacy notice without naming the host** and without a data processing agreement (owner's decision). It states that no access logs are stored; this must stay true for the friend's nginx.
 - 2026-11-15: **Landing page at `/`**, the history moves to `/history/`. One scrolling page with Features and Install sections, linked from a sticky header (plain anchor links, no JavaScript). Screenshots come from a throwaway demo database with a made-up athlete, never from real data. Every page carries `noindex`: the app is for a closed group.
 - 2026-11-15: **Home screen icon allowed** (`apple-touch-icon`, 180 px opaque PNG of the flag) together with written install steps. Not a PWA: no manifest and no service worker, which stay out of scope.
+- 2026-11-15: **Deploy script** `deploy/deploy.sh` replaces the manual update steps. Backups use a `backup_db` command (SQLite's backup function through Django's connection, checked with `integrity_check`), so the server needs no `sqlite3` program and the nightly backup can reuse it. No automatic rollback: on failure the script prints the old commit and the backup path.
 - Open: deload rules of Methode 1 and 2 (Milestone 2.2).
 - 2026-11-05: The athlete page for building own plans moves to **Milestone 2**. Until then, plans are created in the admin.
