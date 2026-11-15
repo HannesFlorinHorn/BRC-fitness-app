@@ -117,7 +117,7 @@ def get(port, path, **headers):
     return response
 
 
-def test_gunicorn_serves_pages_and_static_files_behind_caddy(tmp_path):
+def test_gunicorn_serves_pages_and_static_files_behind_nginx(tmp_path):
     # Settings that only move the database and the static files into tmp_path,
     # so this test never touches the project's db.sqlite3 or staticfiles/.
     (tmp_path / "smoke_settings.py").write_text(
@@ -135,7 +135,7 @@ def test_gunicorn_serves_pages_and_static_files_behind_caddy(tmp_path):
         assert setup.returncode == 0, setup.stderr
 
     port = free_port()
-    # In Docker, Caddy is not 127.0.0.1, so Gunicorn does not trust its headers.
+    # nginx on the NAS is not 127.0.0.1, so Gunicorn does not trust its headers.
     # Same here (a documentation address), so this proves Django's own setting works.
     server = subprocess.Popen(
         [sys.executable, "-m", "gunicorn", "-c", "config/gunicorn.conf.py", "--bind", f"127.0.0.1:{port}",
@@ -157,7 +157,7 @@ def test_gunicorn_serves_pages_and_static_files_behind_caddy(tmp_path):
             server.kill()
             raise AssertionError(server.communicate()[1])
 
-        # Caddy marks requests that came in over HTTPS; anything else is sent there.
+        # nginx marks requests that came in over HTTPS; anything else is sent there.
         https = {"X-Forwarded-Proto": "https"}
         assert get(port, "/login/").status == 301
         login = get(port, "/login/", **https)

@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-11-09. Current milestone: **1.3**.
+Last updated: 2026-11-15. Current milestone: **2**.
 
 Goal: the training season has already started, so the first priority is a small, reliable app that collects data. Everything fancy comes later.
 
@@ -50,26 +50,34 @@ Bug list:
 
 Done when: you have logged real-looking sessions on your phone without surprises and a restore has worked.
 
-## Milestone 1.3: go live for the group
+## Milestone 1.3: go live for the group (done 2026-11-15)
 
 Goal: colleagues can reach it over HTTPS and start logging.
 
 - [x] Production settings from the environment: `DEBUG` off, strong `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, secure cookies, proxy header setting
-- [ ] Raise HSTS (`SECURE_HSTS_SECONDS`) from 1 hour to 1 year once HTTPS has run stably for a few weeks
 - [x] Gunicorn (few workers; SQLite allows one writer at a time) and WhiteNoise for static files
-- [ ] Docker Compose with Caddy and the app, database file and backups on a volume, log rotation so logs cannot fill the disk
-- [ ] Small EU VPS, domain, DNS, firewall, SSH keys only, automatic security updates
-- [ ] Nightly SQLite backup copied off the server; restore tested once
+- [x] Hosting: LXD container on a friend's NAS, Gunicorn as a systemd service (`brc-training`), the friend's nginx in front with HTTPS, DuckDNS domain, real database moved there from the laptop
+
+Everything else from 1.3 moved to Milestone 2 (first block) on 2026-11-15.
+
+## Milestone 2: make it useful
+
+Carried over from 1.3. Do these first, the server holds real data now:
+
+- [ ] Only nginx may reach Gunicorn: `config/gunicorn.conf.py` still binds to `0.0.0.0:8000`. Make the address configurable (`GUNICORN_BIND`) and allow port 8000 in the container's firewall only from the NAS's nginx address
+- [ ] Nightly SQLite backup copied off the server (off the NAS too); restore tested once
 - [ ] Nightly `python manage.py clearsessions` to delete expired logins from the database
+- [ ] Deploy script on the server: backup, `git pull`, `pip install`, `migrate`, `collectstatic`, restart the service
+- [ ] Container hardening: SSH keys only, automatic security updates, journald size limit so logs cannot fill the disk
+- [ ] Retire `run_training.sh` on the laptop (it would start a second, diverging copy of the data)
+- [ ] Raise HSTS (`SECURE_HSTS_SECONDS`) from 1 hour to 1 year once HTTPS has run stably for a few weeks
 - [ ] Limit failed login attempts (e.g. `django-axes`; new dependency, ask first)
 - [ ] Two-factor login for staff accounts (to be planned with the owner)
 - [ ] Move the admin away from the well-known `/admin/` address
-- [ ] Name the hosting provider in the privacy notice (section 6) and update its date; have both legal texts checked
+- [ ] Name the host (the friend running the NAS) in the privacy notice (section 6), data processing agreement with him, update the date; have both legal texts checked
 - [ ] Accounts created for colleagues, a one-page "how to log in" note, consent for storing their data
 
-Done when: every colleague has logged in on their phone and a nightly backup exists off the server.
-
-## Milestone 2: make it useful
+New features:
 
 - [ ] Progress charts: estimated 1RM per exercise, weekly volume, personal records
 - [ ] Coach overview page (athletes, last session, consistency) instead of the admin
@@ -92,8 +100,8 @@ Done when: every colleague has logged in on their phone and a nightly backup exi
 
 ## Milestone 4: Raspberry Pi
 
-- [ ] Same Compose setup on a Pi with an SSD (not an SD card), Ethernet, Cloudflare Tunnel as the front door
-- [ ] Move the SQLite file, check data, keep the VPS for a week as fallback
+- [ ] Same setup as on the NAS (venv, systemd, Gunicorn) on a Pi with an SSD (not an SD card), Ethernet, Cloudflare Tunnel as the front door
+- [ ] Move the SQLite file, check data, keep the NAS container for a week as fallback
 
 ## Milestone 5: extras
 
@@ -135,5 +143,7 @@ Done when: every colleague has logged in on their phone and a nightly backup exi
 - 2026-11-09: **SQLite and logging for production**: `DATABASE_PATH` from the environment, WAL mode with a 5 s busy timeout and immediate transactions for several Gunicorn workers (write safety stays strict), `STATIC_ROOT` for collectstatic, warnings and errors logged to the console without 404s.
 - 2026-11-13: **WhiteNoise** (6.12.0) serves static files with fingerprinted, compressed names cached for a year. With DEBUG off, `collectstatic` must run before every start (tests use Django's plain storage instead).
 - 2026-11-13: **Gunicorn** 26.2.0 (27 was only days old): 2 workers, 30 s timeout, workers recycled after about 1000 requests, no access log (Caddy logs requests). `forwarded_allow_ips` stays at its default, because Django reads `X-Forwarded-Proto` itself; a test proves HTTPS detection works even when Gunicorn does not trust the proxy.
+- 2026-11-14: **Hosting on a friend's NAS** instead of a VPS: an LXD container running Gunicorn as a systemd service, the friend's existing nginx in front (it handles HTTPS), a DuckDNS domain. Replaces Caddy and Docker Compose (the friend prefers no Docker). Entries above that mention Caddy now mean nginx.
+- 2026-11-15: **Milestone 1.3 done**: the app is live with the real database. The open 1.3 tasks (backups off the server, Gunicorn reachable only from nginx, hardening, login limits, legal texts, colleague accounts) moved to the top of Milestone 2. Current milestone is now 2.
 - Open: deload rules of Methode 1 and 2 (Milestone 2).
 - 2026-11-05: The athlete page for building own plans moves to **Milestone 2**. Until then, plans are created in the admin.

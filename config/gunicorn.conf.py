@@ -4,7 +4,8 @@ import os
 
 wsgi_app = "config.wsgi:application"
 
-# Caddy reaches Gunicorn inside Docker; the port is never published to the outside.
+# The friend's nginx on the NAS reaches Gunicorn in the LXD container. Only nginx
+# may reach this port (Django trusts its X-Forwarded-Proto); see ROADMAP.md.
 bind = "0.0.0.0:8000"
 # Two are plenty for about 10 people, and SQLite takes one writer at a time anyway.
 workers = int(os.environ.get("GUNICORN_WORKERS", 2))
@@ -16,10 +17,10 @@ graceful_timeout = 30
 max_requests = 1000
 max_requests_jitter = 100
 
-# Errors go to the console (docker compose logs). Caddy already logs every request.
+# Errors go to the console (journalctl -u brc-training). nginx already logs every request.
 errorlog = "-"
 accesslog = None
 
-# forwarded_allow_ips is left at its default on purpose: Django reads Caddy's
+# forwarded_allow_ips is left at its default on purpose: Django reads nginx's
 # X-Forwarded-Proto itself (SECURE_PROXY_SSL_HEADER), whatever Gunicorn trusts.
-# What keeps that header honest is that Caddy is the only way in.
+# What keeps that header honest is that nginx is the only way in.

@@ -11,17 +11,17 @@ Small Django web app for a training group (about 10 people). Athletes log traini
 ## Stack (Milestone 1)
 
 - Python + Django, server-rendered pages (Django templates and forms). No separate API and no JavaScript framework.
-- Database: **SQLite** (one file, `db.sqlite3`, never committed to Git; `DATABASE_PATH` moves it, e.g. onto the Docker volume). WAL mode, so `db.sqlite3-wal` and `db.sqlite3-shm` belong to it.
+- Database: **SQLite** (one file, `db.sqlite3`, never committed to Git; `DATABASE_PATH` moves it, e.g. outside the project folder on the server). WAL mode, so `db.sqlite3-wal` and `db.sqlite3-shm` belong to it.
 - Login: Django's built-in auth with a custom user model (`accounts.User`, email as the login field, no username). Accounts are created by the owner in the Django admin. No signup page and no email sending.
 - Styling: Pico.css (a single CSS file) plus a small `static/css/custom.css` that applies the design tokens. No JS build step.
 - Static files: WhiteNoise serves them with DEBUG off, from `staticfiles/` (fingerprinted names). Run `collectstatic` before every start with DEBUG off, or every page fails with "Missing staticfiles manifest entry".
 - Settings via environment variables (`.env`, gitignored; keep `.env.example` up to date).
-- Production server: Gunicorn, settings in `config/gunicorn.conf.py` (2 workers by default, `GUNICORN_WORKERS`). `runserver` stays for development and the training laptop.
-- Later (not now): Caddy, Docker Compose, VPS, Raspberry Pi. See `ROADMAP.md`.
+- Production server: Gunicorn, settings in `config/gunicorn.conf.py` (2 workers by default, `GUNICORN_WORKERS`). `runserver` is for development only.
+- Hosting: see Production below. Later: Raspberry Pi (`ROADMAP.md`).
 
 ## Out of scope until the roadmap says so
 
-Django REST Framework, React, Vite, TypeScript, Tailwind build, service worker, offline sync, PWA install features, charts, Postgres, Docker, hosting. If a task seems to need one of these, stop and ask.
+Django REST Framework, React, Vite, TypeScript, Tailwind build, service worker, offline sync, PWA install features, Postgres, Docker. If a task seems to need one of these, stop and ask.
 
 ## Data model
 
@@ -63,7 +63,15 @@ python manage.py makemigrations --check   # must pass before committing
 
 SQLite backup (safe while the app runs): `sqlite3 db.sqlite3 ".backup 'backup.sqlite3'"`. Do not copy the file with `cp` while the app is running: in WAL mode the latest saves can still be in `db.sqlite3-wal`.
 
-Logs: warnings and errors (server errors, Methode fallbacks, security warnings) go to the console: the `runserver` terminal locally, `docker compose logs` later. 404s are not logged.
+Logs: warnings and errors (server errors, Methode fallbacks, security warnings) go to the console: the `runserver` terminal locally, `journalctl -u brc-training` on the server. Requests are logged by the friend's nginx, not by the app. 404s are not logged.
+
+## Production
+
+- Runs in an LXD container on a friend's NAS (user `trainer`, checkout `/home/trainer/BRC-fitness-app`, virtualenv `venv/`). The friend's nginx on the NAS handles HTTPS for a DuckDNS domain and forwards to Gunicorn in the container. The domain name stays out of the repo (only in the server's `.env`).
+- Gunicorn runs as the systemd service `brc-training` (starts on boot, restarts after a crash).
+- The server holds the **real database** (path in the server's `.env`, `DATABASE_PATH`). The laptop copy in `~/Projects/Data` is out of date: never start `run_training.sh` again, and never develop or test against either copy.
+- Updating the server, by hand until the deploy script exists: back up the database, `git pull`, `pip install -r requirements.txt`, `python manage.py migrate`, `python manage.py collectstatic --noinput`, `sudo systemctl restart brc-training`, then check `systemctl status brc-training`.
+- Logs: `journalctl -u brc-training -f`.
 
 ## Rules for working in this repo
 
@@ -73,7 +81,7 @@ Logs: warnings and errors (server errors, Methode fallbacks, security warnings) 
 - Ask before adding any dependency. Keep `requirements.txt` pinned.
 - Never commit secrets, `.env`, `db.sqlite3` or backups.
 - Logins expire after inactivity: 30 minutes for staff accounts, 7 days for athletes, restarted by every request (`accounts/session_lifetime.py`, `STAFF_SESSION_AGE` and `SESSION_COOKIE_AGE` in settings).
-- `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, the cookie security flags and `SECURE_SSL_REDIRECT` all come from the environment. Defaults must be safe for production, and local development overrides them in `.env`. With `DEBUG` off the app refuses to start with a weak `SECRET_KEY`. Django trusts Caddy's `X-Forwarded-Proto` header, so Gunicorn must never be reachable except through Caddy. `config/tests.py` runs `check --deploy` with production values and starts Gunicorn once to check pages, the HTTPS header and static files.
+- `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, the cookie security flags and `SECURE_SSL_REDIRECT` all come from the environment. Defaults must be safe for production, and local development overrides them in `.env`. With `DEBUG` off the app refuses to start with a weak `SECRET_KEY`. Django trusts nginx's `X-Forwarded-Proto` header, so Gunicorn must never be reachable except through nginx (not yet enforced, see `ROADMAP.md`). `config/tests.py` runs `check --deploy` with production values and starts Gunicorn once to check pages, the HTTPS header and static files.
 - Mobile first: design for a 390 px wide phone, one-handed use, tap targets of at least 48 px, number inputs with `inputmode="decimal"` for weight and `inputmode="numeric"` for reps.
 - Starting a session: the athlete picks a plan (club or their own), which preloads its active exercises in plan order, or "free", which starts empty. Exercises from any plan can be added and the order swapped. Finishing removes preloaded exercises that have no sets and are not ticked. `check` exercises get a tick, never sets. The logic lives in `training/services.py`.
 - A session's date is prefilled with today and can be set to a past date (never a future one) to log a session already done.

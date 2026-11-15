@@ -93,7 +93,8 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        # In Docker the database lives on a volume, outside the replaceable image.
+        # On the server the database lives outside the project folder, so a git
+        # pull or a fresh checkout never touches it.
         "NAME": Path(os.environ.get("DATABASE_PATH") or BASE_DIR / "db.sqlite3"),
         # Several Gunicorn workers share one file. WAL lets reads and writes run
         # side by side, a second writer waits up to 5 seconds instead of failing
@@ -131,11 +132,11 @@ SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", True)
 CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", True)
 SESSION_COOKIE_HTTPONLY = True
 
-# HTTPS. In production Caddy handles HTTPS and passes requests on as plain
+# HTTPS. In production nginx handles HTTPS and passes requests on as plain
 # HTTP, noting the original scheme in X-Forwarded-Proto. Trusting that header
-# is only safe because Gunicorn is reachable through Caddy alone, never directly.
+# is only safe because Gunicorn is reachable through nginx alone, never directly.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-# Caddy redirects to HTTPS too; this is the second safety net. Off locally (.env).
+# nginx redirects to HTTPS too; this is the second safety net. Off locally (.env).
 SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
 # Browsers remember "HTTPS only" for this long. Start low so a broken
 # certificate locks nobody out for long; raise to a year once stable (ROADMAP).
@@ -162,7 +163,7 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 
-# Warnings and errors go to the console (docker compose logs in production,
+# Warnings and errors go to the console (journalctl -u brc-training in production,
 # the runserver terminal locally). Django's default would email server errors
 # to admins, and this app sends no email.
 LOGGING = {
