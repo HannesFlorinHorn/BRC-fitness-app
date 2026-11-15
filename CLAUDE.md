@@ -54,12 +54,25 @@ cp .env.example .env
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver            # http://127.0.0.1:8000
-python manage.py runserver 0.0.0.0:8000   # to test from a phone on the same Wi-Fi
+python manage.py runserver 0.0.0.0:8000   # to test from a phone on the same Wi-Fi (see below)
 python manage.py collectstatic --noinput   # before running with DEBUG=false
 gunicorn -c config/gunicorn.conf.py        # production server (DEBUG=false), port 8000
 pytest
 python manage.py makemigrations --check   # must pass before committing
 ```
+
+Testing on a phone in the local network (local `db.sqlite3` with test accounts only, never the server's data):
+
+```
+ipconfig getifaddr en0                     # the Mac's Wi-Fi address, e.g. 192.168.1.20 (empty? try en1)
+# in .env: add it to ALLOWED_HOSTS, e.g. ALLOWED_HOSTS=localhost,127.0.0.1,192.168.1.20
+# keep DEBUG=true and SESSION_COOKIE_SECURE / CSRF_COOKIE_SECURE / SECURE_SSL_REDIRECT=false (plain http)
+python manage.py runserver 0.0.0.0:8000
+# on the phone (same Wi-Fi, no guest network, VPN off): http://192.168.1.20:8000
+# to test registration: REGISTRATION_CODE=test in .env, restart, open http://192.168.1.20:8000/register/?code=test
+```
+
+If the phone cannot connect, allow incoming connections for Python when macOS asks (System Settings → Network → Firewall). The address can change after reconnecting to the Wi-Fi; then update `ALLOWED_HOSTS` and restart.
 
 SQLite backup (safe while the app runs): `sqlite3 db.sqlite3 ".backup 'backup.sqlite3'"`. Do not copy the file with `cp` while the app is running: in WAL mode the latest saves can still be in `db.sqlite3-wal`.
 
