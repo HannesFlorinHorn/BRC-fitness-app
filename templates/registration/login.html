@@ -16,6 +16,9 @@
     <input type="hidden" name="next" value="{{ next }}">
     <button type="submit">Log in</button>
   </form>
+  {% if registration_open %}
+    <p class="muted">New here? <a href="{% url 'register' %}">Create account</a></p>
+  {% endif %}
 
   <footer class="legal-links">
     <a href="{% url 'legal_notice' %}">Legal notice</a> · <a href="{% url 'privacy' %}">Privacy</a>

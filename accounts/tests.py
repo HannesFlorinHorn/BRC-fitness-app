@@ -35,3 +35,101 @@ def test_idle_staff_session_is_logged_out(client):
     response = client.get(reverse("training:history"))
     assert response.status_code == 302
     assert response["Location"].startswith(reverse("login"))
+
+
+CODE = "oar blade harbour"
+
+
+def registration(**overrides):
+    data = {
+        "email": "Neu@Example.com",
+        "first_name": "Nina",
+        "last_name": "Neu",
+        "password1": "rowing-in-the-rain",
+        "password2": "rowing-in-the-rain",
+        "club_code": CODE,
+        "privacy_consent": "on",
+        "website": "",
+    }
+    return {**data, **overrides}
+
+
+@pytest.fixture
+def open_registration(settings):
+    settings.REGISTRATION_CODE = CODE
+
+
+@pytest.mark.django_db
+def test_registration_creates_an_athlete_and_logs_them_in(client, open_registration):
+    response = client.post(reverse("register"), registration(is_staff="on", is_superuser="on"))
+
+    assert response.status_code == 302
+    assert response["Location"] == reverse("training:history")
+    user = User.objects.get()
+    assert user.email == "neu@example.com"
+    assert (user.first_name, user.last_name) == ("Nina", "Neu")
+    assert user.is_active and not user.is_staff and not user.is_superuser
+    assert client.get(reverse("training:history")).status_code == 200
+
+
+@pytest.mark.django_db
+def test_club_code_ignores_case_and_spaces(client, open_registration):
+    client.post(reverse("register"), registration(club_code="  Oar Blade HARBOUR "))
+    assert User.objects.count() == 1
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "overrides, field",
+    [
+        ({"club_code": "oar blade"}, "club_code"),
+        ({"privacy_consent": ""}, "privacy_consent"),
+        ({"first_name": ""}, "first_name"),
+        ({"last_name": ""}, "last_name"),
+        ({"password2": "something-else-entirely"}, "password2"),
+        ({"password1": "12345678", "password2": "12345678"}, "password2"),
+        ({"website": "http://spam.example"}, "website"),
+    ],
+)
+def test_registration_is_refused(client, open_registration, overrides, field):
+    response = client.post(reverse("register"), registration(**overrides))
+
+    assert response.status_code == 200
+    assert response.context["form"].errors[field]
+    assert not User.objects.exists()
+
+
+@pytest.mark.django_db
+def test_an_email_registers_only_once_whatever_its_case(client, open_registration):
+    User.objects.create_user(email="neu@example.com", password="pw")
+
+    response = client.post(reverse("register"), registration(email="NEU@example.com "))
+
+    assert response.context["form"].errors["email"]
+    assert User.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_registration_is_closed_without_a_code(client, settings):
+    settings.REGISTRATION_CODE = ""
+
+    response = client.post(reverse("register"), registration(club_code=""))
+
+    assert "Registration is closed" in response.content.decode()
+    assert not User.objects.exists()
+    assert reverse("register") not in client.get(reverse("login")).content.decode()
+
+
+@pytest.mark.django_db
+def test_login_page_links_to_registration_while_open(client, open_registration):
+    assert reverse("register") in client.get(reverse("login")).content.decode()
+
+
+@pytest.mark.django_db
+def test_logged_in_users_skip_the_registration_page(client, open_registration):
+    log_in(client)
+
+    response = client.get(reverse("register"))
+
+    assert response.status_code == 302
+    assert response["Location"] == reverse("training:history")

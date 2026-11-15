@@ -275,6 +275,20 @@ table.sets th:not(:first-child), table.sets td:not(:first-child) { text-align: r
   text-align: center;
 }
 .legal-links a { color: var(--muted); }
+/* The registration form is too long for a pinned footer; it follows the form instead. */
+.legal-links-inline { position: static; margin-top: 2rem; }
+
+/* Registration: the consent line is one big tap target, the checkbox keeps its own size. */
+label.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: var(--tap);
+  margin: 1rem 0 0.5rem;
+}
+label.consent input[type="checkbox"] { flex: none; min-height: 0; margin: 0.15rem 0 0; }
+/* Bot trap: off screen for people, still in the form for bots. */
+.honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
 /* Sets the Methode suggests but nobody has logged yet */
 table.sets tr.planned td { color: var(--faint); font-weight: 400; }

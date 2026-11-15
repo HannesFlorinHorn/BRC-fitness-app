@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Create account{% endblock %}
+{% block heading %}Create account{% endblock %}
+
+{% block content %}
+  {% if not registration_open %}
+    <p>Registration is closed at the moment. Please ask the coach.</p>
+    <p><a href="{% url 'login' %}">Back to log in</a></p>
+  {% else %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+      {% for error in form.website.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+
+      <label for="{{ form.email.id_for_label }}">Email</label>
+      {{ form.email }}
+      {% for error in form.email.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+
+      <label for="{{ form.first_name.id_for_label }}">First name</label>
+      {{ form.first_name }}
+      {% for error in form.first_name.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+
+      <label for="{{ form.last_name.id_for_label }}">Last name</label>
+      {{ form.last_name }}
+      {% for error in form.last_name.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+
+      <label for="{{ form.password1.id_for_label }}">Password</label>
+      {{ form.password1 }}
+      {% for error in form.password1.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+      <p class="muted">At least 8 characters, not only numbers and not a common password.</p>
+
+      <label for="{{ form.password2.id_for_label }}">Password again</label>
+      {{ form.password2 }}
+      {% for error in form.password2.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+
+      <label for="{{ form.club_code.id_for_label }}">Club code</label>
+      {{ form.club_code }}
+      {% for error in form.club_code.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+      <p class="muted">You get it from the coach.</p>
+
+      <div class="honeypot" aria-hidden="true">
+        <label for="{{ form.website.id_for_label }}">Leave this empty</label>
+        {{ form.website }}
+      </div>
+
+      <label class="consent">
+        {{ form.privacy_consent }}
+        I have read the <a href="{% url 'privacy' %}" target="_blank" rel="noopener">privacy notice</a>
+        and agree that my training data is stored.
+      </label>
+      {% for error in form.privacy_consent.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+
+      <button type="submit">Create account</button>
+    </form>
+    <p class="muted">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+  {% endif %}
+
+  <footer class="legal-links legal-links-inline">
+    <a href="{% url 'legal_notice' %}">Legal notice</a> · <a href="{% url 'privacy' %}">Privacy</a>
+  </footer>
+{% endblock %}
