@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# A closed group's app: search engines should list no page of it. #}
+  <meta name="robots" content="noindex, nofollow">
   <title>{% block title %}Training{% endblock %} · BRC</title>
   <link rel="icon" href="{% static 'img/logo_fahne.png' %}">
   <link rel="stylesheet" href="{% static 'css/pico.min.css' %}">

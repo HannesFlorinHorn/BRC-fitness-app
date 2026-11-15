@@ -210,3 +210,9 @@ def test_landing_page_offers_sign_up_only_while_registration_is_open(client, set
 
     assert (f'href="{reverse("register")}"' in page) is shown
     assert f'href="{reverse("login")}"' in page
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("name", ["landing", "login", "register", "privacy", "legal_notice"])
+def test_search_engines_are_asked_not_to_list_public_pages(client, name):
+    assert '<meta name="robots" content="noindex, nofollow">' in client.get(reverse(name)).content.decode()
