@@ -17,6 +17,14 @@ class LoginView(auth_views.LoginView):
 
 
 @login_not_required
+def landing(request):
+    """The public front page. Logged-in athletes go straight to their history."""
+    if request.user.is_authenticated:
+        return redirect(settings.LOGIN_REDIRECT_URL)
+    return render(request, "landing.html", {"registration_open": bool(settings.REGISTRATION_CODE)})
+
+
+@login_not_required
 def register(request):
     """New athletes sign up with the club code and are logged in at once.
     Without a REGISTRATION_CODE the page only says registration is closed.

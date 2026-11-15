@@ -6,7 +6,7 @@ app_name = "training"
 
 urlpatterns = [
     #View History GET
-    path("", views.history, name="history"),
+    path("history/", views.history, name="history"),
     # view to start new session GET
     path("sessions/new/", views.start, name="start"),
     # view to look into a logged session GET

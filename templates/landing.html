@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome{% endblock %}
+{% block heading %}BRC Training{% endblock %}
+
+{% block content %}
+  <p>Training log for the BRC training group.</p>
+  <a class="button" href="{% url 'login' %}">Log in</a>
+{% endblock %}

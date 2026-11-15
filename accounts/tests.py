@@ -164,3 +164,29 @@ def test_admin_lists_the_newest_accounts_first(client):
     assert response.status_code == 200
     emails = [user.email for user in response.context["cl"].result_list]
     assert emails == ["new@example.com", "owner@example.com"]
+
+
+@pytest.mark.django_db
+def test_visitors_see_the_landing_page(client):
+    response = client.get(reverse("landing"))
+
+    assert response.status_code == 200
+    assert reverse("login") in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_logged_in_users_go_from_the_landing_page_to_their_history(client):
+    log_in(client)
+
+    response = client.get(reverse("landing"))
+
+    assert response.status_code == 302
+    assert response["Location"] == reverse("training:history") == "/history/"
+
+
+@pytest.mark.django_db
+def test_history_still_needs_a_login(client):
+    response = client.get("/history/")
+
+    assert response.status_code == 302
+    assert response["Location"].startswith(reverse("login"))
