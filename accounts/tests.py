@@ -190,3 +190,23 @@ def test_history_still_needs_a_login(client):
 
     assert response.status_code == 302
     assert response["Location"].startswith(reverse("login"))
+
+
+@pytest.mark.django_db
+def test_landing_page_has_both_sections_and_links_to_them(client):
+    page = client.get(reverse("landing")).content.decode()
+
+    for section in ("features", "install"):
+        assert f'id="{section}"' in page
+        assert f'href="#{section}"' in page
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("code, shown", [(CODE, True), ("", False)])
+def test_landing_page_offers_sign_up_only_while_registration_is_open(client, settings, code, shown):
+    settings.REGISTRATION_CODE = code
+
+    page = client.get(reverse("landing")).content.decode()
+
+    assert (f'href="{reverse("register")}"' in page) is shown
+    assert f'href="{reverse("login")}"' in page

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="{% static 'css/custom.css' %}">
 </head>
 <body>
+  {% block header %}
   <header class="topbar">
     <img src="{% static 'img/logo_fahne.png' %}" alt="BRC flag">
     <h1>{% block heading %}Training{% endblock %}</h1>
@@ -19,6 +20,7 @@
       </form>
     {% endif %}
   </header>
+  {% endblock %}
 
   <main>
     {% for message in messages %}

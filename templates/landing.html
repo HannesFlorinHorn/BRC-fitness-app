@@ -1,9 +1,89 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Welcome{% endblock %}
-{% block heading %}BRC Training{% endblock %}
+
+{% block header %}
+  {# Sticky: the section links and the buttons stay in reach while scrolling. #}
+  <header class="landing-header" id="top">
+    <div class="landing-header-inner">
+      <a class="brand" href="#top">
+        <img src="{% static 'img/logo_fahne.png' %}" alt="">
+        <span>BRC Training</span>
+      </a>
+      <nav class="landing-nav" aria-label="Sections">
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+      </nav>
+      <div class="landing-actions">
+        {% if registration_open %}
+          <a class="button outline" href="{% url 'register' %}">Sign up</a>
+        {% endif %}
+        <a class="button" href="{% url 'login' %}">Log in</a>
+      </div>
+    </div>
+  </header>
+{% endblock %}
 
 {% block content %}
-  <p>Training log for the BRC training group.</p>
-  <a class="button" href="{% url 'login' %}">Log in</a>
+  <section id="features" class="landing-section">
+    <h2 class="landing-title">Your training log, right at the rack.</h2>
+    <p class="landing-lead">
+      The training log for the BRC training group. Log your sets on your phone while you train,
+      and the app works out your next weights from Methode 1 and 2.
+    </p>
+
+    <div class="feature">
+      <h3>Log as you train</h3>
+      <p>Pick a plan, tap an exercise, enter weight and reps. The next set is already filled in.</p>
+    </div>
+
+    <div class="feature">
+      <h3>Methode built in</h3>
+      <p>For Methode 1 and 2 exercises the app suggests your target reps and weight, based on your last sessions.</p>
+    </div>
+
+    <div class="feature">
+      <h3>Every session in one place</h3>
+      <p>Your history lists every session you have logged, with all its sets, newest first.</p>
+    </div>
+
+    <p class="muted">
+      A private project for the BRC training group, not run by the Berliner Ruder-Club.
+    </p>
+  </section>
+
+  <section id="install" class="landing-section">
+    <h2 class="landing-title">Put it on your home screen</h2>
+    <p class="landing-lead">
+      There is nothing to download. Add the app to your home screen once and open it like any other app.
+      You only need to log in the first time.
+    </p>
+
+    <div class="feature">
+      <h3>iPhone (Safari)</h3>
+      <ol>
+        <li>Open this page in Safari.</li>
+        <li>Tap <strong>•••</strong> next to the address bar, then <strong>Share</strong>. On older iPhones, tap the Share button at the bottom of the screen.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong> (you may need to tap <strong>View More</strong> first).</li>
+        <li>Leave <strong>Open as Web App</strong> on and tap <strong>Add</strong>.</li>
+      </ol>
+    </div>
+
+    <div class="feature">
+      <h3>Android (Chrome)</h3>
+      <ol>
+        <li>Open this page in Chrome.</li>
+        <li>Tap the <strong>⋮</strong> menu at the top right.</li>
+        <li>Tap <strong>Add to Home screen</strong> (on newer versions: <strong>Install page as app</strong>).</li>
+        <li>Tap <strong>Add</strong>, or <strong>Install</strong>.</li>
+      </ol>
+    </div>
+
+    <a class="button" href="{% url 'login' %}">Log in</a>
+  </section>
+
+  <footer class="legal-links legal-links-inline">
+    <a href="{% url 'legal_notice' %}">Legal notice</a> · <a href="{% url 'privacy' %}">Privacy</a>
+  </footer>
 {% endblock %}
