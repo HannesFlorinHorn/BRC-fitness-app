@@ -1,7 +1,10 @@
+import io
+import sqlite3
 from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -557,3 +560,29 @@ def test_deleting_a_set_unticks_the_exercise_again(athlete, lunge):
 def test_exercises_without_methode_are_never_marked_done(athlete, pushups):
     logged = add_exercise(start_session(athlete), pushups)
     assert done_after_each_set(logged, *[(0, 20)] * 5) == [False] * 5
+
+
+@pytest.mark.django_db(transaction=True)
+def test_backup_db_copies_the_database_and_checks_it(tmp_path):
+    User.objects.create_user(email="backup@example.com", password="pw")
+    target = tmp_path / "backups" / "db.sqlite3"
+    out = io.StringIO()
+
+    call_command("backup_db", str(target), stdout=out)
+
+    assert "checked" in out.getvalue()
+    copy = sqlite3.connect(target)
+    try:
+        assert copy.execute("SELECT email FROM accounts_user").fetchall() == [("backup@example.com",)]
+    finally:
+        copy.close()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_backup_db_never_overwrites_a_file(tmp_path):
+    target = tmp_path / "db.sqlite3"
+    target.write_text("an older backup")
+
+    with pytest.raises(CommandError, match="already exists"):
+        call_command("backup_db", str(target))
+    assert target.read_text() == "an older backup"
