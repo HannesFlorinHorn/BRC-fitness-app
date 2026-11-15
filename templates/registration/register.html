@@ -5,7 +5,7 @@
 
 {% block content %}
   {% if not registration_open %}
-    <p>Registration is closed at the moment. Please ask the coach.</p>
+    <p>Registration is closed at the moment.</p>
     <p><a href="{% url 'login' %}">Back to log in</a></p>
   {% else %}
     <form method="post" novalidate>
@@ -37,7 +37,7 @@
       <label for="{{ form.club_code.id_for_label }}">Club code</label>
       {{ form.club_code }}
       {% for error in form.club_code.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-      <p class="muted">You get it from the coach.</p>
+      <p class="muted">You get it with your invite link.</p>
 
       <div class="honeypot" aria-hidden="true">
         <label for="{{ form.website.id_for_label }}">Leave this empty</label>

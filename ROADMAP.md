@@ -70,8 +70,9 @@ Goal: the real data is safe on the server, and new people can find the app and r
 - [ ] Server setup in the repo: copy of the systemd service file and a short `docs/SERVER.md` (no secrets, no domain), so the container can be rebuilt or moved to the Pi. Priority: low
 - [x] Privacy notice updated (2026-11-15): registration with the club code and consent checkbox, no access logs stored, hosting on a privately run server in Germany (host not named, no data processing agreement: owner's decision)
 - [ ] Have both legal texts checked before the invite link goes out. Ask the friend to confirm nginx keeps no access or error logs with IP addresses for this domain, or the privacy notice is wrong. Priority: high
-- [ ] Registration (details to be agreed with the owner first, starting with who may register: open, invite code or owner approval). Consent to the privacy notice at sign-up. Includes the old colleague-accounts task: consent from athletes who already have accounts and a one-page "how to log in" note
+- [x] Registration with the club code and invite link (`/register/?code=...`), consent checkbox, newest accounts first in the admin. Existing athletes are informed by the owner; the "how to log in" note was dropped (the invite link replaces it)
 - [ ] Simple landing page (details to be agreed with the owner)
+- [ ] Deploy 2.1 to the server (by the owner, at the end of the milestone): back up, pull, `collectstatic`, restart; check that registration is closed, then set `REGISTRATION_CODE` (three words with hyphens), restart and register once with a test account via the invite link. Send the link around only after the legal check
 - [x] Retire `run_training.sh` on the laptop (it would start a second, diverging copy of the data)
 
 Done when: a nightly off-server backup has been restored once, updates run through the deploy script, and a new person can register under the agreed rules after accepting the updated privacy notice.

@@ -12,7 +12,7 @@ Small Django web app for a training group (about 10 people). Athletes log traini
 
 - Python + Django, server-rendered pages (Django templates and forms). No separate API and no JavaScript framework.
 - Database: **SQLite** (one file, `db.sqlite3`, never committed to Git; `DATABASE_PATH` moves it, e.g. outside the project folder on the server). WAL mode, so `db.sqlite3-wal` and `db.sqlite3-shm` belong to it.
-- Login: Django's built-in auth with a custom user model (`accounts.User`, email as the login field, no username). Accounts are created by the owner in the Django admin. No signup page and no email sending yet; registration comes in Milestone 2.1 (rules to be agreed with the owner first).
+- Login: Django's built-in auth with a custom user model (`accounts.User`, email as the login field, no username). Accounts are created by the owner in the Django admin or by the athletes themselves on `/register/` with the club code (`REGISTRATION_CODE` in `.env`; empty = registration closed). The invite link `/register/?code=...` fills the code in. New accounts are active athletes at once, never staff; consent to the privacy notice is a required checkbox and is not stored. No email sending.
 - Styling: Pico.css (a single CSS file) plus a small `static/css/custom.css` that applies the design tokens. No JS build step.
 - Static files: WhiteNoise serves them with DEBUG off, from `staticfiles/` (fingerprinted names). Run `collectstatic` before every start with DEBUG off, or every page fails with "Missing staticfiles manifest entry".
 - Settings via environment variables (`.env`, gitignored; keep `.env.example` up to date).
@@ -67,7 +67,7 @@ Logs: warnings and errors (server errors, Methode fallbacks, security warnings) 
 
 ## Production
 
-- Runs in an LXD container on a friend's NAS (user `trainer`, checkout `/home/trainer/BRC-fitness-app`, virtualenv `venv/`). The friend's nginx on the NAS handles HTTPS for a DuckDNS domain and forwards to Gunicorn in the container. The domain name stays out of the repo (only in the server's `.env`).
+- Runs in an LXD container on a friend's NAS (user `trainer`, checkout `/home/trainer/BRC-fitness-app`, virtualenv `venv/`). The friend's nginx on the NAS handles HTTPS for a DuckDNS domain and forwards to Gunicorn in the container. The domain name stays out of the repo (only in the server's `.env`). Registration is open only while the server's `.env` sets `REGISTRATION_CODE`; to close it or replace a leaked code, change it there and restart.
 - Gunicorn runs as the systemd service `brc-training` (starts on boot, restarts after a crash).
 - The server holds the **real database** (path in the server's `.env`, `DATABASE_PATH`). The laptop copy in `~/Projects/Data` is out of date: never start `run_training.sh` again, and never develop or test against either copy.
 - Updating the server, by hand until the deploy script exists: back up the database, `git pull`, `pip install -r requirements.txt`, `python manage.py migrate`, `python manage.py collectstatic --noinput`, `sudo systemctl restart brc-training`, then check `systemctl status brc-training`.
