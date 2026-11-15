@@ -216,3 +216,9 @@ def test_landing_page_offers_sign_up_only_while_registration_is_open(client, set
 @pytest.mark.parametrize("name", ["landing", "login", "register", "privacy", "legal_notice"])
 def test_search_engines_are_asked_not_to_list_public_pages(client, name):
     assert '<meta name="robots" content="noindex, nofollow">' in client.get(reverse(name)).content.decode()
+
+
+@pytest.mark.django_db
+def test_pages_offer_a_home_screen_icon(client):
+    page = client.get(reverse("landing")).content.decode()
+    assert '<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">' in page
