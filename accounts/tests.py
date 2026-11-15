@@ -133,3 +133,20 @@ def test_logged_in_users_skip_the_registration_page(client, open_registration):
 
     assert response.status_code == 302
     assert response["Location"] == reverse("training:history")
+
+
+@pytest.mark.django_db
+def test_invite_link_fills_in_the_club_code(client, open_registration):
+    response = client.get(reverse("register") + "?code=oar%20blade%20harbour")
+
+    assert response.context["form"]["club_code"].value() == CODE
+    assert f'value="{CODE}"' in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_wrong_code_from_an_invite_link_is_still_refused(client, open_registration):
+    url = reverse("register") + "?code=old-code"
+    response = client.post(url, registration(club_code="old-code"))
+
+    assert response.context["form"].errors["club_code"]
+    assert not User.objects.exists()

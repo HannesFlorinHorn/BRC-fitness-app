@@ -19,13 +19,14 @@ class LoginView(auth_views.LoginView):
 @login_not_required
 def register(request):
     """New athletes sign up with the club code and are logged in at once.
-    Without a REGISTRATION_CODE the page only says registration is closed."""
+    Without a REGISTRATION_CODE the page only says registration is closed.
+    An invite link (/register/?code=...) fills in the code; it is checked on submit."""
     if request.user.is_authenticated:
         return redirect(settings.LOGIN_REDIRECT_URL)
     if not settings.REGISTRATION_CODE:
         return render(request, "registration/register.html", {"registration_open": False})
 
-    form = RegistrationForm(request.POST or None)
+    form = RegistrationForm(request.POST or None, initial={"club_code": request.GET.get("code", "")})
     if request.method == "POST" and form.is_valid():
         user = form.save()
         login(request, user)
