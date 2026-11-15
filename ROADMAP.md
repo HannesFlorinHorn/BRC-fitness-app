@@ -64,7 +64,6 @@ Everything else from 1.3 moved to Milestone 2 (first block) on 2026-11-15.
 
 Goal: the real data is safe on the server, and new people can find the app and register. Work in this order; registration and the landing page each get their own plan, agreed with the owner, before coding.
 
-- [ ] Only nginx may reach Gunicorn: `config/gunicorn.conf.py` still binds to `0.0.0.0:8000`. Make the address configurable (`GUNICORN_BIND`) and allow port 8000 in the container's firewall only from the NAS's nginx address (ask the friend for it). Priority: high
 - [ ] Nightly SQLite backup copied off the server (off the NAS too); restore tested once. Priority: high
 - [ ] Nightly `python manage.py clearsessions` to delete expired logins, in the same nightly job as the backup. Priority: low
 - [ ] Deploy script on the server: backup, `git pull`, `pip install`, `migrate`, `collectstatic`, restart the service, show its status; stops at the first error. Priority: medium
@@ -74,10 +73,11 @@ Goal: the real data is safe on the server, and new people can find the app and r
 - [ ] Simple landing page (details to be agreed with the owner)
 - [x] Retire `run_training.sh` on the laptop (it would start a second, diverging copy of the data)
 
-Done when: Gunicorn is reachable only through nginx, a nightly off-server backup has been restored once, updates run through the deploy script, and a new person can register under the agreed rules after accepting the updated privacy notice.
+Done when: a nightly off-server backup has been restored once, updates run through the deploy script, and a new person can register under the agreed rules after accepting the updated privacy notice.
 
 ## Milestone 2.2: make it useful
 
+- [ ] Only nginx may reach Gunicorn: `config/gunicorn.conf.py` still binds to `0.0.0.0:8000`. Make the address configurable (`GUNICORN_BIND`, default `127.0.0.1:8000`) and set up a firewall in the container (`ufw`): port 8000 only from nginx's address, SSH only from the VPN, everything else incoming blocked. The container has its own IP in the friend's home network, so today any device there can reach Gunicorn and SSH directly. Needed before the login limit in Milestone 3
 - [ ] Container hardening: SSH keys only, automatic security updates, journald size limit so logs cannot fill the disk
 - [ ] Raise HSTS (`SECURE_HSTS_SECONDS`) from 1 hour to 1 year once HTTPS has run stably for a few weeks
 - [ ] Progress charts: estimated 1RM per exercise, weekly volume, personal records
@@ -93,7 +93,7 @@ Done when: Gunicorn is reachable only through nginx, a nightly off-server backup
 
 ## Milestone 3: phone polish
 
-- [ ] Limit failed login attempts (e.g. `django-axes`; new dependency, ask first; needs the visitor's real IP from nginx)
+- [ ] Limit failed login attempts (e.g. `django-axes`; new dependency, ask first; needs the visitor's real IP from nginx and the Gunicorn firewall from 2.2, or the limit can be bypassed)
 - [ ] Two-factor login for staff accounts (to be planned with the owner)
 - [ ] Move the admin away from the well-known `/admin/` address
 - [ ] Better logging screens (steppers, rest timer, keep screen awake)
@@ -149,5 +149,6 @@ Done when: Gunicorn is reachable only through nginx, a nightly off-server backup
 - 2026-11-14: **Hosting on a friend's NAS** instead of a VPS: an LXD container running Gunicorn as a systemd service, the friend's existing nginx in front (it handles HTTPS), a DuckDNS domain. Replaces Caddy and Docker Compose (the friend prefers no Docker). Entries above that mention Caddy now mean nginx.
 - 2026-11-15: **Milestone 1.3 done**: the app is live with the real database. The open 1.3 tasks (backups off the server, Gunicorn reachable only from nginx, hardening, login limits, legal texts, colleague accounts) moved to the top of Milestone 2. Current milestone is now 2.
 - 2026-11-15: **Milestone 2 split into 2.1 and 2.2.** 2.1 secures the server (Gunicorn only via nginx, off-server backups, deploy script, server setup in the repo), updates the legal texts and adds registration and a landing page; everything else goes to 2.2. Login limits, two-factor login for staff and moving the admin go to Milestone 3. Dropped: "more tests" as its own task (the permission-test rule in `CLAUDE.md` stays) and an account deletion feature (deletion requests are handled by the owner, as the privacy notice will say). Current milestone is now 2.1.
+- 2026-11-15: **Gunicorn firewall moved from 2.1 to 2.2.** The direct way to Gunicorn is open only inside the friend's home network (the container has its own IP there, reached by the owner via VPN + SSH), not from the internet, and login plus permissions still apply on it. The off-server backup protects against the likelier loss and comes first.
 - Open: deload rules of Methode 1 and 2 (Milestone 2.2).
 - 2026-11-05: The athlete page for building own plans moves to **Milestone 2**. Until then, plans are created in the admin.
