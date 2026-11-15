@@ -24,6 +24,10 @@
       </a>
     {% endfor %}
   {% empty %}
-    {% if not open_session %}<p class="muted">No sessions yet.</p>{% endif %}
+    {% if not open_session %}
+      <p class="muted">
+        No sessions yet.{% if not user.is_staff %} To log your first one, tap <strong>Session</strong> at the bottom of the screen.{% endif %}
+      </p>
+    {% endif %}
   {% endfor %}
 {% endblock %}

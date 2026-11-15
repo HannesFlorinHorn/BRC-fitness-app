@@ -268,3 +268,14 @@ def test_logged_in_athletes_keep_the_app_header_on_legal_pages(client):
 def test_legal_pages_lead_back_to_the_landing_page(client, name):
     page = client.get(reverse(name)).content.decode()
     assert f'<a class="button secondary" href="{reverse("landing")}">Zurück</a>' in page
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("is_staff, hint", [(False, True), (True, False)])
+def test_empty_history_points_athletes_to_the_session_button(client, is_staff, hint):
+    log_in(client, is_staff=is_staff)
+
+    page = client.get(reverse("training:history")).content.decode()
+
+    assert "No sessions yet." in page
+    assert ("tap <strong>Session</strong> at the bottom of the screen" in page) is hint
