@@ -150,3 +150,17 @@ def test_wrong_code_from_an_invite_link_is_still_refused(client, open_registrati
 
     assert response.context["form"].errors["club_code"]
     assert not User.objects.exists()
+
+
+@pytest.mark.django_db
+def test_admin_lists_the_newest_accounts_first(client):
+    admin = User.objects.create_superuser(email="owner@example.com", password="pw")
+    User.objects.filter(pk=admin.pk).update(date_joined=timezone.now() - timedelta(days=30))
+    User.objects.create_user(email="new@example.com", password="pw")
+    client.force_login(admin)
+
+    response = client.get(reverse("admin:accounts_user_changelist"))
+
+    assert response.status_code == 200
+    emails = [user.email for user in response.context["cl"].result_list]
+    assert emails == ["new@example.com", "owner@example.com"]

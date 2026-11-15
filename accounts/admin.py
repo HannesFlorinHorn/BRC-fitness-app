@@ -21,8 +21,10 @@ class EmailUserChangeForm(UserChangeForm):
 class UserAdmin(BaseUserAdmin):
     form = EmailUserChangeForm
     add_form = EmailUserCreationForm
-    ordering = ("email",)
-    list_display = ("email", "first_name", "last_name", "is_staff", "is_active")
+    # Newest first: people register themselves with the club code, so new
+    # accounts are active at once and should stand out here.
+    ordering = ("-date_joined",)
+    list_display = ("email", "first_name", "last_name", "is_staff", "is_active", "date_joined", "last_login")
     search_fields = ("email", "first_name", "last_name")
     fieldsets = (
         (None, {"fields": ("email", "password")}),
