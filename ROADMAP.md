@@ -71,7 +71,7 @@ Goal: the real data is safe on the server, and new people can find the app and r
 - [x] Privacy notice updated (2026-11-15): registration with the club code and consent checkbox, no access logs stored, hosting on a privately run server in Germany (host not named, no data processing agreement: owner's decision)
 - [ ] Have both legal texts checked before the invite link goes out. Ask the friend to confirm nginx keeps no access or error logs with IP addresses for this domain, or the privacy notice is wrong. Priority: high
 - [x] Registration with the club code and invite link (`/register/?code=...`), consent checkbox, newest accounts first in the admin. Existing athletes are informed by the owner; the "how to log in" note was dropped (the invite link replaces it)
-- [ ] Simple landing page (details to be agreed with the owner)
+- [x] Landing page at `/` (history moved to `/history/`; logged-in athletes are sent there): sticky header with section links, Sign up (while registration is open) and Log in; a Features section with screenshots from a demo database (never real data) and an Install section with home screen steps for iPhone and Android; home screen icon from the club flag; `noindex` on every page
 - [ ] Deploy 2.1 to the server (by the owner, at the end of the milestone): back up, pull, `collectstatic`, restart; check that registration is closed, then set `REGISTRATION_CODE` (three words with hyphens), restart and register once with a test account via the invite link. Send the link around only after the legal check
 - [x] Retire `run_training.sh` on the laptop (it would start a second, diverging copy of the data)
 
@@ -99,7 +99,7 @@ Done when: a nightly off-server backup has been restored once, updates run throu
 - [ ] Two-factor login for staff accounts (to be planned with the owner)
 - [ ] Move the admin away from the well-known `/admin/` address
 - [ ] Better logging screens (steppers, rest timer, keep screen awake)
-- [ ] Optional Home Screen shortcut
+- [ ] Home Screen shortcut beyond 2.1 (instructions and `apple-touch-icon` exist): only if needed, a web app manifest (PWA install features, ask first)
 - [ ] Draft of the running session kept locally and uploaded when online
 - [ ] Only if needed: API layer (Django REST Framework) and a React frontend
 
@@ -154,5 +154,7 @@ Done when: a nightly off-server backup has been restored once, updates run throu
 - 2026-11-15: **Gunicorn firewall moved from 2.1 to 2.2.** The direct way to Gunicorn is open only inside the friend's home network (the container has its own IP there, reached by the owner via VPN + SSH), not from the internet, and login plus permissions still apply on it. The off-server backup protects against the likelier loss and comes first.
 - 2026-11-15: **Registration with a club code**, no owner approval: `REGISTRATION_CODE` in the server's `.env` (empty = closed, 12+ characters with DEBUG off), invite link `/register/?code=...` fills it in. New accounts are active at once and listed first in the admin. Consent is a required checkbox and is not stored in the database (the join date shows when it was given); existing athletes are informed by the owner.
 - 2026-11-15: **Privacy notice without naming the host** and without a data processing agreement (owner's decision). It states that no access logs are stored; this must stay true for the friend's nginx.
+- 2026-11-15: **Landing page at `/`**, the history moves to `/history/`. One scrolling page with Features and Install sections, linked from a sticky header (plain anchor links, no JavaScript). Screenshots come from a throwaway demo database with a made-up athlete, never from real data. Every page carries `noindex`: the app is for a closed group.
+- 2026-11-15: **Home screen icon allowed** (`apple-touch-icon`, 180 px opaque PNG of the flag) together with written install steps. Not a PWA: no manifest and no service worker, which stay out of scope.
 - Open: deload rules of Methode 1 and 2 (Milestone 2.2).
 - 2026-11-05: The athlete page for building own plans moves to **Milestone 2**. Until then, plans are created in the admin.

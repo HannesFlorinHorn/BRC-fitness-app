@@ -21,7 +21,7 @@ Small Django web app for a training group (about 10 people). Athletes log traini
 
 ## Out of scope until the roadmap says so
 
-Django REST Framework, React, Vite, TypeScript, Tailwind build, service worker, offline sync, PWA install features, Postgres, Docker. If a task seems to need one of these, stop and ask.
+Django REST Framework, React, Vite, TypeScript, Tailwind build, service worker, offline sync, PWA install features (web app manifest), Postgres, Docker. If a task seems to need one of these, stop and ask. Allowed since 2.1: the `apple-touch-icon` and the home screen instructions on the landing page.
 
 ## Data model
 
