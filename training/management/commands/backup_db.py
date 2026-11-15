@@ -22,6 +22,11 @@ class Command(BaseCommand):
 
         # Django's own connection, so this copies exactly the database the app uses.
         connection.ensure_connection()
+        # A wrong DATABASE_PATH opens a new, empty file: refuse to back that up.
+        if "django_migrations" not in connection.introspection.table_names():
+            raise CommandError(
+                f"The database {connection.settings_dict['NAME']} has no tables. Is DATABASE_PATH right?"
+            )
         copy = sqlite3.connect(target)
         try:
             connection.connection.backup(copy)

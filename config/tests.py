@@ -194,3 +194,12 @@ def test_deploy_script_is_valid_bash_and_executable():
     assert os.access(script, os.X_OK)
     result = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_backup_db_refuses_a_database_without_tables(tmp_path):
+    # A wrong DATABASE_PATH: SQLite creates an empty file there instead of failing.
+    result = manage("backup_db", str(tmp_path / "backup.sqlite3"), DATABASE_PATH=str(tmp_path / "wrong.sqlite3"))
+
+    assert result.returncode != 0
+    assert "has no tables" in result.stderr
+    assert not (tmp_path / "backup.sqlite3").exists()

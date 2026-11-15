@@ -66,7 +66,7 @@ Goal: the real data is safe on the server, and new people can find the app and r
 
 - [ ] Nightly SQLite backup copied off the server (off the NAS too); restore tested once. Priority: high
 - [ ] Nightly `python manage.py clearsessions` to delete expired logins, in the same nightly job as the backup. Priority: low
-- [x] Deploy script `deploy/deploy.sh`: refuses local changes, backup with `backup_db` (last 10 in `~/backups`), fast-forward pull, install, migrate, collectstatic, check, restart, smoke test of the login page; prints how to go back on failure. Dry-run tested against a throwaway clone; the first real run is the 2.1 deploy
+- [x] Deploy script `deploy/deploy.sh`: refuses local changes, backup with `backup_db` (last 2 in `~/backups`; stops if the database is missing or empty), fast-forward pull, install, migrate, collectstatic, check, restart, smoke test of the login page; prints how to go back on failure. Dry-run tested against a throwaway clone; the first real run is the 2.1 deploy
 - [ ] Server setup in the repo: copy of the systemd service file and a short `docs/SERVER.md` (no secrets, no domain), so the container can be rebuilt or moved to the Pi. Priority: low
 - [x] Privacy notice updated (2026-11-15): registration with the club code and consent checkbox, no access logs stored, hosting on a privately run server in Germany (host not named, no data processing agreement: owner's decision)
 - [ ] Have both legal texts checked before the invite link goes out. Ask the friend to confirm nginx keeps no access or error logs with IP addresses for this domain, or the privacy notice is wrong. Priority: high

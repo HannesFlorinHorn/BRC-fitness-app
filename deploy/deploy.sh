@@ -8,7 +8,7 @@
 #
 # Optional settings (environment):
 #   BACKUP_DIR    where pre-deploy backups go (default ~/backups)
-#   KEEP_BACKUPS  how many pre-deploy backups to keep (default 10)
+#   KEEP_BACKUPS  how many pre-deploy backups to keep (default 2)
 #   SERVICE       systemd service of the app (default brc-training)
 #   SMOKE_URL     page that must answer 200 after the restart
 #                 (default http://127.0.0.1:8000/login/; change it if GUNICORN_BIND moves)
@@ -17,7 +17,7 @@ set -eEuo pipefail
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON="$APP_DIR/venv/bin/python"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/backups}"
-KEEP_BACKUPS="${KEEP_BACKUPS:-10}"
+KEEP_BACKUPS="${KEEP_BACKUPS:-2}"
 SERVICE="${SERVICE:-brc-training}"
 SMOKE_URL="${SMOKE_URL:-http://127.0.0.1:8000/login/}"
 
@@ -56,8 +56,12 @@ settings="$("$PYTHON" manage.py shell -c "from django.conf import settings as s;
 db_path="$(sed -n 1p <<<"$settings")"
 host="$(sed -n 2p <<<"$settings")"
 [ -n "$host" ] || fail "ALLOWED_HOSTS is empty in .env"
+# If the service got DATABASE_PATH from somewhere else than .env, this script would
+# look at the wrong file: stop before creating or migrating an empty database.
+[ -f "$db_path" ] || fail "no database at $db_path. Is DATABASE_PATH in .env the one the service uses? Check: systemctl cat $SERVICE"
 
 step "Backing up the database ($db_path)"
+# The new backup is written and checked first; only then are older ones deleted.
 backup="$BACKUP_DIR/db-$(date +%Y-%m-%d-%H%M%S)-pre-deploy.sqlite3"
 "$PYTHON" manage.py backup_db "$backup"
 ls -1t "$BACKUP_DIR"/db-*-pre-deploy.sqlite3 | tail -n +"$((KEEP_BACKUPS + 1))" | xargs -r rm --
