@@ -44,6 +44,16 @@ if not DEBUG and is_weak_secret(SECRET_KEY):
     raise ImproperlyConfigured(
         "SECRET_KEY is too weak for DEBUG=false. Generate one with the command in .env.example."
     )
+# The club code new athletes enter on the registration page. Empty or unset
+# means registration is closed. Until login attempts are limited (ROADMAP),
+# a short code could be guessed, so production refuses to start with one.
+REGISTRATION_CODE = os.environ.get("REGISTRATION_CODE", "").strip()
+REGISTRATION_CODE_MIN_LENGTH = 12
+if not DEBUG and REGISTRATION_CODE and len(REGISTRATION_CODE) < REGISTRATION_CODE_MIN_LENGTH:
+    raise ImproperlyConfigured(
+        f"REGISTRATION_CODE is too short for DEBUG=false. Use at least "
+        f"{REGISTRATION_CODE_MIN_LENGTH} characters, e.g. three words, or leave it empty to close registration."
+    )
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 

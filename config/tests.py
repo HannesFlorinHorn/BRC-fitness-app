@@ -22,6 +22,8 @@ PRODUCTION = {
     "SESSION_COOKIE_SECURE": "true",
     "CSRF_COOKIE_SECURE": "true",
     "SECURE_SSL_REDIRECT": "true",
+    # Registration closed, so a short code in a local .env cannot stop these tests.
+    "REGISTRATION_CODE": "",
 }
 
 
@@ -44,6 +46,19 @@ def test_production_refuses_to_start_with_the_example_key():
     result = manage("check", SECRET_KEY="change-me-local-dev-only")
     assert result.returncode != 0
     assert "SECRET_KEY is too weak" in result.stderr
+
+
+def test_production_refuses_to_start_with_a_short_registration_code():
+    result = manage("check", REGISTRATION_CODE="  rowing2026  ")
+    assert result.returncode != 0
+    assert "REGISTRATION_CODE is too short" in result.stderr
+
+
+def test_production_starts_with_a_long_registration_code():
+    result = manage("shell", "-c", "from django.conf import settings; print(settings.REGISTRATION_CODE)",
+                    REGISTRATION_CODE="  oar blade harbour  ")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "oar blade harbour"
 
 
 def test_errors_reach_the_console_but_not_found_does_not():
