@@ -147,12 +147,13 @@ button[type="submit"].tick-done {
 button[type="submit"].tick { border-color: var(--outline); background: var(--surface-card); color: var(--on-surface); }
 button[type="submit"].tick-done { border-color: var(--on-surface); background: var(--on-surface); color: var(--on-primary); }
 
-/* Inputs */
-input, textarea {
+/* Inputs. Checkboxes keep Pico's look: it draws the tick as a background
+   image, which a background override would hide (box checked, still white). */
+input:not([type="checkbox"]):not([type="radio"]), textarea {
   min-height: var(--tap);
   background: var(--surface-card) !important;
 }
-input:focus, textarea:focus {
+input:not([type="checkbox"]):not([type="radio"]):focus, textarea:focus {
   border-color: var(--primary) !important;
   box-shadow: none !important;
 }
@@ -286,7 +287,7 @@ label.consent {
   min-height: var(--tap);
   margin: 1rem 0 0.5rem;
 }
-label.consent input[type="checkbox"] { flex: none; min-height: 0; margin: 0.15rem 0 0; }
+label.consent input[type="checkbox"] { flex: none; margin: 0.15rem 0 0; }
 /* Bot trap: off screen for people, still in the form for bots. */
 .honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
