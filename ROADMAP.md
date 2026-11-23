@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-11-15. Current milestone: **2.1**.
+Last updated: 2026-11-23. Current milestone: **2.1**.
 
 Goal: the training season has already started, so the first priority is a small, reliable app that collects data. Everything fancy comes later.
 
@@ -72,6 +72,7 @@ Goal: the real data is safe on the server, and new people can find the app and r
 - [ ] Have both legal texts checked before the invite link goes out. Ask the friend to confirm nginx keeps no access or error logs with IP addresses for this domain, or the privacy notice is wrong. Priority: high
 - [x] Registration with the club code and invite link (`/register/?code=...`), consent checkbox, newest accounts first in the admin. Existing athletes are informed by the owner; the "how to log in" note was dropped (the invite link replaces it)
 - [x] Landing page at `/` (history moved to `/history/`; logged-in athletes are sent there): sticky header with section links, Sign up (while registration is open) and Log in; a Features section with screenshots from a demo database (never real data) and an Install section with home screen steps for iPhone and Android; home screen icon from the club flag; `noindex` on every page
+- [x] Deload week (urgent, inserted 2026-11-23 for KW 48): the athlete turns on "Deload week" when starting a session from a plan done before; Methode 1 suggests Sets 3+4 at the Set 2 weight × 5, Methode 2 shows the coach's rule as a hint; deload sessions never count for later suggestions; "Deload week" label in history, log and detail. Methode 2 is ticked done after 2 sets
 - [ ] Deploy 2.1 to the server (by the owner, at the end of the milestone). The script is not on the server yet, so the first time: `git pull` by hand (it does not touch the database), then `./deploy/deploy.sh --now`, which backs up before migrating. Then check that registration is closed, then set `REGISTRATION_CODE` (three words with hyphens), restart and register once with a test account via the invite link. Send the link around only after the legal check
 - [x] Retire `run_training.sh` on the laptop (it would start a second, diverging copy of the data)
 
@@ -86,7 +87,7 @@ Done when: a nightly off-server backup has been restored once, updates run throu
 - [ ] Coach overview page (athletes, last session, consistency) instead of the admin
 - [ ] Edit and delete sessions, exercise catalog page, CSV export
 - [ ] Session notes field back in the athlete pages, without losing typed text (e.g. notes asked on a finish page, or autosaved). The backend still stores notes; only the field was removed in 1.2.
-- [ ] Deload weeks for Methode 1 (every 4th week) and Methode 2 (after 2-3 cycles); decide the weight rule and how deload weeks are chosen (ask the coach early, so this is not blocked)
+- [ ] Deload weeks, the rest: Methode 2 suggestions at −30 % (today only a hint), and whether the app should count deload weeks itself instead of the athlete's switch (the deload week itself is done in 2.1)
 - [ ] "My plans" page: athletes create their own plans, add and reorder exercises (model exists since 1.1; until then plans are created in the admin)
 - [ ] Feedback field (details to be agreed with the owner)
 - [ ] Session log shows which exercises are still open vs done. Decide when a weight exercise counts as done (first set, marked by the athlete, or target sets reached once the Methode rules exist) and how strong the highlight is (a red border on every open card was too much).
@@ -157,5 +158,6 @@ Done when: a nightly off-server backup has been restored once, updates run throu
 - 2026-11-15: **Landing page at `/`**, the history moves to `/history/`. One scrolling page with Features and Install sections, linked from a sticky header (plain anchor links, no JavaScript). Screenshots come from a throwaway demo database with a made-up athlete, never from real data. Every page carries `noindex`: the app is for a closed group.
 - 2026-11-15: **Home screen icon allowed** (`apple-touch-icon`, 180 px opaque PNG of the flag) together with written install steps. Not a PWA: no manifest and no service worker, which stay out of scope.
 - 2026-11-15: **Deploy script** `deploy/deploy.sh` replaces the manual update steps. Backups use a `backup_db` command (SQLite's backup function through Django's connection, checked with `integrity_check`), so the server needs no `sqlite3` program and the nightly backup can reuse it. No automatic rollback: on failure the script prints the old commit and the backup path.
-- Open: deload rules of Methode 1 and 2 (Milestone 2.2).
 - 2026-11-05: The athlete page for building own plans moves to **Milestone 2**. Until then, plans are created in the admin.
+- 2026-11-23: **Deload week pulled into 2.1** (KW 48 is a deload week). The athlete marks the whole session with a switch at the start (Pico's switch, no JavaScript); only for a plan with at least one exercise logged in a normal session, never for a free session. Methode 1: warm-ups from the normal working weight, Sets 3+4 at the Set 2 weight (75 %) × 5, Set 5 optional. Methode 2 keeps its suggestions and shows the coach's rule as a hint. Deload sessions are left out of every later suggestion. **Methode 2 is now done after 2 sets** in every session (simpler, and a deload has one set fewer).
+- Open: Methode 2 deload weights and automatic counting of deload weeks (Milestone 2.2).

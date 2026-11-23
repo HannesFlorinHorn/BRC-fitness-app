@@ -32,8 +32,8 @@ All primary keys of Session, SessionExercise and ExerciseSet are UUIDs (cheap no
 - `Exercise` (catalog): name (unique), category, method (1, 2 or empty when no Methode applies), tracking (`sets` = weight × reps, `check` = tick when done, e.g. Planks, Abs), is_active. Logged exercises are never deleted; the coach deactivates them instead. Managed in the admin. Athletes pick from this list rather than typing free text, so progress data stays clean. The method is fixed per exercise and set by the owner/coach; athletes never choose it.
 - `Plan` (session template): name, owner (FK to user; empty = club plan), is_active. Club plans (seed: Legs, Arms, Core) are maintained by the coach in the admin; athletes can build their own. Read plans with `Plan.objects.visible_to(user)` and edit only `Plan.objects.owned_by(user)`.
 - `PlanExercise`: plan, exercise, position. The same exercise can appear in any number of plans.
-- `Session`: athlete (FK to user), date, notes, created_at, finished_at (empty while the session is still running). No stored categories and no title: the label is derived from the categories of its exercises (e.g. "Legs · Arms").
-- `SessionExercise`: session, exercise, order (athletes may swap it), method, is_done (ticked by the athlete for `check` exercises; ticked automatically for Methode exercises after Set 4 (Methode 1) or Set 3 (Methode 2), unticked if a set is deleted below that; exercises without a Methode are never marked done). `method` is a snapshot copied automatically from the exercise when it is logged (never chosen by the athlete), so changing a catalog exercise's Methode does not rewrite past sessions. For Methode 2, `target_reps` and `target_weight` store the plan of the day when the first set is saved (also never chosen by the athlete); the next session is worked out from it.
+- `Session`: athlete (FK to user), date, notes, created_at, finished_at (empty while the session is still running), is_deload (chosen by the athlete at the start, see Methode). No stored categories and no title: the label is derived from the categories of its exercises (e.g. "Legs · Arms").
+- `SessionExercise`: session, exercise, order (athletes may swap it), method, is_done (ticked by the athlete for `check` exercises; ticked automatically for Methode exercises after Set 4 (Methode 1) or Set 2 (Methode 2), unticked if a set is deleted below that; exercises without a Methode are never marked done). `method` is a snapshot copied automatically from the exercise when it is logged (never chosen by the athlete), so changing a catalog exercise's Methode does not rewrite past sessions. For Methode 2, `target_reps` and `target_weight` store the plan of the day when the first set is saved (also never chosen by the athlete); the next session is worked out from it.
 - `ExerciseSet`: session_exercise, number, weight_kg (decimal), reps (positive integer)
 
 Do not name a model `Set` (it clashes with Python's `set`).
@@ -104,7 +104,7 @@ Logs: warnings and errors (server errors, Methode fallbacks, security warnings) 
 
 ## Methode
 
-Most exercises are Methode 1 or Methode 2; some (e.g. Planks, Abs) have none. The Methode defines the training plan logic: how many reps per set the athlete must reach and how the weight changes across sets and sessions. The rules are written down in `docs/METHODE_RULES.md`; the app suggests targets and weights from them (Milestone 1.2). Deload weeks come in Milestone 2.2.
+Most exercises are Methode 1 or Methode 2; some (e.g. Planks, Abs) have none. The Methode defines the training plan logic: how many reps per set the athlete must reach and how the weight changes across sets and sessions. The rules are written down in `docs/METHODE_RULES.md`; the app suggests targets and weights from them (Milestone 1.2). Deload weeks: the athlete marks the whole session at the start (only for a plan done before as a normal session); Methode 1 gets lighter suggestions, Methode 2 a hint, and deload sessions never count for later suggestions. Details in `docs/METHODE_RULES.md`.
 
 ## UI language
 
@@ -112,4 +112,4 @@ English for all UI text, code, comments and commits. Exception: the legal notice
 
 ## Open questions (ask the owner, do not guess)
 
-1. Deload weeks for Methode 1 and 2: which weight applies (Set 2 weight or −30 %) and how deload weeks are chosen (marked by the coach or counted automatically). Milestone 2.2.
+1. Deload weeks for Methode 2: whether the app should suggest the −30 % weights (today only a hint), and whether deload weeks should be counted automatically. Milestone 2.2.
