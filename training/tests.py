@@ -376,6 +376,41 @@ def test_method_1_guide_through_a_session():
     assert guide.next is None and (guide.weight, guide.reps) == (Decimal("67.5"), 3)
 
 
+def test_method_1_deload_guide_through_a_session():
+    history = [warmed_up((95, 6), (97.5, 5))]  # Set 4 97.5 kg × 5 → working weight 100 kg
+
+    guide = methode.method_1_deload_guide(history, [])
+    assert guide.lines == ["Deload week: Sets 3 and 4 at 75 %, 5 reps, no max effort.",
+                           "Last time: Set 3 · 95 kg × 6 · Set 4 · 97.5 kg × 5",
+                           "Working weight: 100 kg · today Sets 3 and 4: 75 kg × 5"]
+    assert [(s.number, s.weight, s.reps) for s in guide.planned] == [
+        (1, Decimal("50"), 10), (2, Decimal("75"), 5), (3, Decimal("75"), 5), (4, Decimal("75"), 5)]
+    assert (guide.next.number, guide.weight, guide.reps) == (3, Decimal("75"), 5)
+
+    today = sets((50, 10), (75, 5), (75, 5))
+    guide = methode.method_1_deload_guide(history, today)
+    assert guide.lines[-1] == "Set 4: 75 kg × 5 (same as Set 3)"
+    assert (guide.next.number, guide.weight, guide.reps) == (4, Decimal("75"), 5)
+
+    guide = methode.method_1_deload_guide(history, today + sets((75, 5)))
+    assert guide.lines[-2:] == ["Set 5 (optional): 75 kg, max reps",
+                                "Next session: Set 3 at 100 kg (deload sessions don't count)"]
+    assert (guide.next.number, guide.weight, guide.reps) == (5, Decimal("75"), None)
+
+
+def test_method_1_deload_without_a_normal_session_uses_the_logged_set_2():
+    guide = methode.method_1_deload_guide([], [])
+    assert guide.lines[1] == (
+        "No normal session for this exercise yet: this deload set won't count for your next session.")
+    assert (guide.next.number, guide.weight, guide.reps) == (1, None, 10)
+
+    guide = methode.method_1_deload_guide([], sets((30, 10), (45, 5)))
+    assert (guide.next.number, guide.weight, guide.reps) == (3, Decimal("45"), 5)
+
+    guide = methode.method_1_deload_guide([], sets((30, 10), (45, 5), (45, 5), (45, 5)))
+    assert not any(line.startswith("Next session") for line in guide.lines)
+
+
 def test_method_2_follows_the_sheet_example():
     # Sessions 1-7 of the sheet's example, with session 1 planned at 10 reps and 25 kg.
     # The app raises by +2.5 kg (lower end) instead of +5.
@@ -550,6 +585,17 @@ def test_method_1_logged_only_in_a_deload_counts_as_first_time(athlete, squat):
     assert methode.guide_for(today).next.number == 1
     add_set(today, Decimal("25"), 10)
     assert [s.number for s in today.sets.all()] == [1]  # no warm-ups logged for the athlete
+
+
+@pytest.mark.django_db
+def test_method_1_deload_logs_warm_ups_from_the_working_weight(athlete, squat):
+    log_finished(athlete, squat, 7, (50, 10), (72.5, 5), (95, 6), (97.5, 5))  # working weight 100 kg
+    deload = log_finished(athlete, squat, 0, (75, 5), (75, 5), (75, 6), is_deload=True)
+
+    # Set 3 at 75 kg brings warm-ups at 50 % and 75 % of 100 kg, not of 75 kg.
+    assert [(s.number, s.weight_display, s.reps) for s in deload.sets.all()] == [
+        (1, "50", 10), (2, "75", 5), (3, "75", 5), (4, "75", 5), (5, "75", 6)]
+    assert deload.is_done
 
 
 @pytest.mark.django_db

@@ -471,6 +471,24 @@ def test_method_2_page_shows_todays_target(client_a, athlete_a):
 
 
 @pytest.mark.django_db
+def test_method_1_page_in_a_deload_week(client_a, athlete_a, plan):
+    exercise = plan.plan_exercises.filter(exercise__method=1).order_by("position").first().exercise
+    earlier = start_session(athlete_a, date=timezone.localdate() - timedelta(days=7))
+    logged = add_exercise(earlier, exercise)
+    for weight, reps in ((50, 10), (72.5, 5), (95, 6), (97.5, 5)):
+        add_set(logged, Decimal(str(weight)), reps)
+    finish_session(earlier)
+
+    session = start_session(athlete_a, plan, is_deload=True)
+    today = session.exercises.get(exercise=exercise)
+    page = client_a.get(reverse("training:exercise_sets", args=[today.pk])).content.decode()
+    assert "Working weight: 100 kg · today Sets 3 and 4: 75 kg × 5" in page
+    assert "Set 3 · deload · 5 reps" in page
+    assert "Enter Set 3. The warm-ups" in page
+    assert 'value="75"' in page and 'value="5"' in page
+
+
+@pytest.mark.django_db
 def test_exercise_without_methode_repeats_the_last_set(client_a, athlete_a, squats):
     logged = add_exercise(start_session(athlete_a), squats)
     add_set(logged, Decimal("40"), 12)

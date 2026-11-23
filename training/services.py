@@ -87,7 +87,8 @@ def add_set(session_exercise, weight_kg, reps):
     last = session_exercise.sets.order_by("-number").first()
     number = last.number + 1 if last else 1
     if last is None and methode.logs_warm_ups_itself(session_exercise):
-        for number, (warm_up_weight, warm_up_reps) in enumerate(methode.warm_ups(weight_kg), start=1):
+        warm_ups = methode.warm_ups_for(session_exercise, weight_kg)
+        for number, (warm_up_weight, warm_up_reps) in enumerate(warm_ups, start=1):
             ExerciseSet.objects.create(
                 session_exercise=session_exercise, number=number, weight_kg=warm_up_weight, reps=warm_up_reps
             )

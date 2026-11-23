@@ -102,7 +102,9 @@ def guide_for(logged):
 def calculate_guide(logged):
     today = [(s.weight_kg, s.reps) for s in logged.sets.all()]
     if logged.method == Exercise.Method.METHOD_1:
-        history = [[(s.weight_kg, s.reps) for s in earlier.sets.all()] for earlier in earlier_sessions(logged)]
+        history = method_1_history(logged)
+        if logged.session.is_deload:
+            return method_1_deload_guide(history, today)
         return method_1_guide(history, today)
     return method_2_guide(method_2_last_session(logged), today, stored_plan(logged))
 
@@ -119,6 +121,24 @@ def is_done(logged, set_count):
     without a Methode have no rule and are never marked done."""
     needed = SETS_TO_BE_DONE.get(logged.method)
     return needed is not None and set_count >= needed
+
+
+def method_1_history(logged):
+    return [[(s.weight_kg, s.reps) for s in earlier.sets.all()] for earlier in earlier_sessions(logged)]
+
+
+def warm_ups_for(logged, set_3_weight):
+    """The warm-ups logged with Set 3. They come from the working weight: the
+    weight entered for Set 3, or in a deload week (where Set 3 is lighter)
+    the working weight of the last normal session."""
+    if logged.session.is_deload:
+        try:
+            done = [sets for sets in method_1_history(logged) if len(sets) >= 3]
+            if done:
+                return warm_ups(method_1_working_weight(done[-1])[0])
+        except Exception:
+            logger.exception("Methode 1 deload warm-ups failed for logged exercise %s", logged.pk)
+    return warm_ups(set_3_weight)
 
 
 def logs_warm_ups_itself(logged):
@@ -273,6 +293,77 @@ def method_1_planned(today, working, known):
         return [set_4], set_4
     if count == 4:
         set_5 = PlannedSet(5, "optional · max reps", apply(today[3][0], look_up(TABLE_A, today[3][1])))
+        return [set_5], set_5
+    return [], None
+
+
+# Methode 1 deload week: the warm-ups as usual, then Sets 3 and 4 at the
+# Set 2 weight (75 %) × 5 reps, no max effort; Set 5 optional at that weight.
+
+DELOAD_REPS = 5
+
+
+def method_1_deload_guide(history, today):
+    guide = Guide(lines=["Deload week: Sets 3 and 4 at 75 %, 5 reps, no max effort."])
+    done = [sets for sets in history if len(sets) >= 3]
+    working = None
+    if done:
+        last = done[-1]
+        summary = f"Last time: Set 3 · {kg(last[2][0])} × {last[2][1]}"
+        if len(last) >= 4:
+            summary += f" · Set 4 · {kg(last[3][0])} × {last[3][1]}"
+        working = method_1_working_weight(last)[0]
+        light = warm_ups(working)[1][0]
+        guide.lines += [summary, f"Working weight: {kg(working)} · today Sets 3 and 4: {kg(light)} × {DELOAD_REPS}"]
+    else:
+        guide.lines += [
+            "No normal session for this exercise yet: this deload set won't count for your next session.",
+            "Log the warm-ups yourself; Sets 3 and 4 then use the Set 2 weight × 5.",
+        ]
+
+    if len(today) >= 3:
+        guide.lines.append(f"Set 4: {kg(today[2][0])} × {DELOAD_REPS} (same as Set 3)")
+    if len(today) >= 4:
+        guide.lines.append(f"Set 5 (optional): {kg(today[3][0])}, max reps")
+        if working is not None:
+            guide.lines.append(f"Next session: Set 3 at {kg(working)} (deload sessions don't count)")
+
+    guide.planned, guide.next = method_1_deload_planned(today, working)
+    guide.prefill(today)
+    return guide
+
+
+def method_1_deload_planned(today, working):
+    """Like method_1_planned, with the light weight for Sets 3 to 5. Without a
+    normal session before, the athlete logs the warm-ups and Set 2 sets it."""
+    count = len(today)
+    if working is not None:
+        light = warm_ups(working)[1][0]
+    else:
+        light = today[1][0] if count >= 2 else None
+    set_3 = PlannedSet(3, "deload · 5 reps", light, DELOAD_REPS)
+    set_4 = PlannedSet(4, "deload · 5 reps", light, DELOAD_REPS)
+    if count == 0 and working is not None:
+        planned = [
+            PlannedSet(number, "warm-up · logged with Set 3", weight, reps)
+            for number, (weight, reps) in enumerate(warm_ups(working), start=1)
+        ]
+        return planned + [set_3, set_4], set_3
+    if count == 0:
+        set_1 = PlannedSet(1, "warm-up · about 50 % of your working weight", reps=WARM_UPS[0][0])
+        set_2 = PlannedSet(2, "warm-up · about 75 % of your working weight", reps=WARM_UPS[1][0])
+        return [set_1, set_2, set_3, set_4], set_1
+    if count == 1:
+        weight = warm_ups(working)[1][0] if working is not None else None
+        set_2 = PlannedSet(2, "warm-up · about 75 % of your working weight", weight, WARM_UPS[1][0])
+        return [set_2, set_3, set_4], set_2
+    if count == 2:
+        return [set_3, set_4], set_3
+    if count == 3:
+        set_4.weight = today[2][0]
+        return [set_4], set_4
+    if count == 4:
+        set_5 = PlannedSet(5, "optional · max reps", today[3][0])
         return [set_5], set_5
     return [], None
 
