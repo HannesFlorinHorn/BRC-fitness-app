@@ -518,6 +518,52 @@ def test_method_1_working_set_brings_its_warm_ups_once_logged_before(athlete, sq
     assert [s.number for s in plain.sets.all()] == [1]
 
 
+def log_finished(athlete, exercise, days_ago, *pairs, is_deload=False):
+    """A finished session with these sets, logged directly (start_session
+    refuses deloads without a plan, which these tests do not need)."""
+    session = Session.objects.create(
+        athlete=athlete, date=timezone.localdate() - timedelta(days=days_ago), is_deload=is_deload
+    )
+    logged = add_exercise(session, exercise)
+    for weight, reps in pairs:
+        add_set(logged, Decimal(str(weight)), reps)
+    finish_session(session)
+    return logged
+
+
+@pytest.mark.django_db
+def test_method_1_next_weights_skip_deload_sessions(athlete, squat):
+    log_finished(athlete, squat, 14, (25, 10), (37.5, 5), (50, 6))
+    log_finished(athlete, squat, 7, (60, 6), (62.5, 5))  # warm-ups logged with Set 3
+    log_finished(athlete, squat, 1, (45, 5), (45, 5), is_deload=True)
+
+    # The working weight comes from the normal session: 62.5 kg × 5 → +2.5 kg.
+    today = add_exercise(start_session(athlete), squat)
+    assert "Today's working weight: 65 kg (+2.5 kg, up to +5 kg)" in methode.guide_for(today).lines
+
+
+@pytest.mark.django_db
+def test_method_1_logged_only_in_a_deload_counts_as_first_time(athlete, squat):
+    log_finished(athlete, squat, 7, (25, 10), (37.5, 5), (50, 6), (50, 5), is_deload=True)
+
+    today = add_exercise(start_session(athlete), squat)
+    assert methode.guide_for(today).next.number == 1
+    add_set(today, Decimal("25"), 10)
+    assert [s.number for s in today.sets.all()] == [1]  # no warm-ups logged for the athlete
+
+
+@pytest.mark.django_db
+def test_method_2_next_plan_skips_deload_sessions(athlete, lunge):
+    log_finished(athlete, lunge, 14, (30, 13), (30, 13), (30, 13))  # first session: 10 × 30 kg
+    log_finished(athlete, lunge, 7, (30, 13), (30, 13), (30, 12))  # target 10 reached → 13
+    log_finished(athlete, lunge, 1, (20, 15), (20, 15), (20, 15), is_deload=True)  # would raise to 22.5 kg
+
+    today = add_exercise(start_session(athlete), lunge)
+    add_set(today, Decimal("30"), 13)
+    today.refresh_from_db()
+    assert (today.target_reps, today.target_weight) == (13, 30)
+
+
 def done_after_each_set(session_exercise, *pairs):
     """Log the sets one by one and record whether the exercise is done after each."""
     done = []

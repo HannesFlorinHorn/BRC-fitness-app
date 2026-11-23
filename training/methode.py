@@ -130,11 +130,15 @@ def logs_warm_ups_itself(logged):
 
 
 def earlier_sessions(logged):
-    """The athlete's earlier logs of this exercise under the same Methode, oldest first."""
+    """The athlete's earlier logs of this exercise under the same Methode, oldest first.
+    Deload sessions are left out: their light sets must not set the next weights."""
     session = logged.session
     return (
         SessionExercise.objects.filter(
-            session__athlete_id=session.athlete_id, exercise_id=logged.exercise_id, method=logged.method
+            session__athlete_id=session.athlete_id,
+            session__is_deload=False,
+            exercise_id=logged.exercise_id,
+            method=logged.method,
         )
         .exclude(session=session)
         .filter(session__date__lte=session.date)
