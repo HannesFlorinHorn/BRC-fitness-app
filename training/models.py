@@ -113,6 +113,9 @@ class Session(models.Model):
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+    # Chosen by the athlete when starting. Deload sessions get lighter
+    # suggestions and never count for later suggestions (training/methode.py).
+    is_deload = models.BooleanField("deload week", default=False)
 
     class Meta:
         ordering = ["-date", "-created_at"]

@@ -55,8 +55,8 @@ class SessionExerciseInline(admin.TabularInline):
 
 @admin.register(Session)
 class SessionAdmin(admin.ModelAdmin):
-    list_display = ("date", "athlete", "label", "finished_at")
-    list_filter = ("athlete", "date")
+    list_display = ("date", "athlete", "label", "is_deload", "finished_at")
+    list_filter = ("athlete", "date", "is_deload")
     date_hierarchy = "date"
     list_select_related = ("athlete",)
     inlines = [SessionExerciseInline]
