@@ -88,6 +88,22 @@ def test_history_shows_own_sessions_and_detail(client_a, athlete_a, squats):
 
     detail = client_a.get(reverse("training:session_detail", args=[session.pk])).content.decode()
     assert "Box squats" in detail and "62.5 kg" in detail
+    assert "Deload week" not in history + detail
+
+
+@pytest.mark.django_db
+def test_deload_sessions_are_labelled(client_a, athlete_a, squats):
+    session = logged_session(athlete_a, squats, finish=False)
+    session.is_deload = True
+    session.save()
+    assert "In progress · Deload week" in client_a.get(reverse("training:history")).content.decode()
+    log = client_a.get(reverse("training:session_log", args=[session.pk])).content.decode()
+    assert "· Deload week</p>" in log
+
+    finish_session(session)
+    assert "Deload week · 1 exercise · 1 set" in client_a.get(reverse("training:history")).content.decode()
+    detail = client_a.get(reverse("training:session_detail", args=[session.pk])).content.decode()
+    assert "· Deload week</p>" in detail
 
 
 @pytest.mark.django_db

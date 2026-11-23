@@ -113,7 +113,7 @@ def delete_last_set(session_exercise):
 
 def update_done(session_exercise):
     """Tick a Methode exercise once its sets are complete (Methode 1: 4 sets,
-    Methode 2: 3 sets), and untick it when a set is deleted below that."""
+    Methode 2: 2 sets), and untick it when a set is deleted below that."""
     done = methode.is_done(session_exercise, session_exercise.sets.count())
     if done != session_exercise.is_done:
         session_exercise.is_done = done

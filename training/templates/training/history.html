@@ -7,7 +7,7 @@
   {% if open_session %}
     <a class="card card-active" href="{% url 'training:session_log' open_session.pk %}">
       <strong>{{ open_session.label }}</strong>
-      <span class="muted">In progress · {{ open_session.date|date:"j M" }}</span>
+      <span class="muted">In progress{% if open_session.is_deload %} · Deload week{% endif %} · {{ open_session.date|date:"j M" }}</span>
     </a>
   {% endif %}
 
@@ -19,7 +19,7 @@
         <span class="date">{{ session.date|date:"j M" }}</span>
         <span>
           <strong>{{ session.label }}</strong><br>
-          <span class="muted">{{ session.exercise_count }} exercise{{ session.exercise_count|pluralize }} · {{ session.set_count }} set{{ session.set_count|pluralize }}</span>
+          <span class="muted">{% if session.is_deload %}Deload week · {% endif %}{{ session.exercise_count }} exercise{{ session.exercise_count|pluralize }} · {{ session.set_count }} set{{ session.set_count|pluralize }}</span>
         </span>
       </a>
     {% endfor %}

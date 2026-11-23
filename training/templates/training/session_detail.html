@@ -4,7 +4,7 @@
 {% block heading %}{{ session.label }}{% endblock %}
 
 {% block content %}
-  <p class="muted">{{ session.date|date:"l, j F Y" }}</p>
+  <p class="muted">{{ session.date|date:"l, j F Y" }}{% if session.is_deload %} · Deload week{% endif %}</p>
 
   {% for logged in exercises %}
     <section class="card card-block">

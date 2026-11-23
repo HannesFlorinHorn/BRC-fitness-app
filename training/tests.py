@@ -516,6 +516,19 @@ def test_method_2_guide():
         "Last time: 30 / 30 / 25 kg · 15 / 15 / 15 (different weights, plan kept)")
 
 
+def test_method_2_guide_in_a_deload_week():
+    last = methode.LastSession(sets((30, 13), (30, 13), (30, 12)), 13, Decimal("30"))
+    guide = methode.method_2_guide(last, [], deload=True)
+    assert guide.lines == ["Deload week: about −30 %, 15 reps, one set fewer.",
+                           "This session doesn't change your next plan.",
+                           "Last time: 30 kg · 13 / 13 / 12 (target 13 not reached)",
+                           "Today: 3 sets × 13 reps at 30 kg"]
+
+    # No "Next session" line: the deload does not count for it.
+    guide = methode.method_2_guide(last, sets((20, 15), (20, 15), (20, 15)), deload=True)
+    assert not any(line.startswith("Next session") for line in guide.lines)
+
+
 @pytest.mark.django_db
 def test_method_2_first_set_stores_the_plan_of_the_day(athlete, lunge):
     first = add_exercise(start_session(athlete, date=timezone.localdate() - timedelta(days=7)), lunge)
@@ -634,15 +647,15 @@ def test_method_1_is_done_after_set_4(athlete, squat):
 
 
 @pytest.mark.django_db
-def test_method_2_is_done_after_set_3(athlete, lunge):
+def test_method_2_is_done_after_set_2(athlete, lunge):
     logged = add_exercise(start_session(athlete), lunge)
-    assert done_after_each_set(logged, (30, 10), (30, 10), (30, 10)) == [False, False, True]
+    assert done_after_each_set(logged, (30, 10), (30, 10), (30, 10)) == [False, True, True]
 
 
 @pytest.mark.django_db
 def test_deleting_a_set_unticks_the_exercise_again(athlete, lunge):
     logged = add_exercise(start_session(athlete), lunge)
-    done_after_each_set(logged, (30, 10), (30, 10), (30, 10))
+    done_after_each_set(logged, (30, 10), (30, 10))
     delete_last_set(logged)
     logged.refresh_from_db()
     assert not logged.is_done

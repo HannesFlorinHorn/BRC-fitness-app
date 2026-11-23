@@ -51,8 +51,9 @@ TARGETS = (10, 13, 15)
 METHOD_2_SETS = 3
 METHOD_2_WEIGHT_STEP = Step(0, None, Decimal("2.5"), Decimal("5"))
 
-# An exercise counts as done after this many sets (Methode 1: Set 5 is optional).
-SETS_TO_BE_DONE = {Exercise.Method.METHOD_1: 4, Exercise.Method.METHOD_2: METHOD_2_SETS}
+# An exercise counts as done after this many sets (Methode 1: Set 5 is optional;
+# Methode 2: 2 of 3, so a deload week with one set fewer counts as done too).
+SETS_TO_BE_DONE = {Exercise.Method.METHOD_1: 4, Exercise.Method.METHOD_2: 2}
 
 
 @dataclass
@@ -106,7 +107,7 @@ def calculate_guide(logged):
         if logged.session.is_deload:
             return method_1_deload_guide(history, today)
         return method_1_guide(history, today)
-    return method_2_guide(method_2_last_session(logged), today, stored_plan(logged))
+    return method_2_guide(method_2_last_session(logged), today, stored_plan(logged), logged.session.is_deload)
 
 
 def stored_plan(logged):
@@ -460,9 +461,13 @@ def method_2_last_session(logged):
     return None
 
 
-def method_2_guide(last, today, stored=None):
-    """stored: today's plan once the first set is saved (it wins over a recalculation)."""
+def method_2_guide(last, today, stored=None, deload=False):
+    """stored: today's plan once the first set is saved (it wins over a recalculation).
+    In a deload week the suggestions stay the same; the coach's rule is shown as a hint."""
     guide = Guide()
+    if deload:
+        guide.lines += ["Deload week: about −30 %, 15 reps, one set fewer.",
+                        "This session doesn't change your next plan."]
     plan = stored or method_2_today(last)
     if last is None:
         guide.lines.append(f"No sessions yet: {METHOD_2_SETS} sets × {TARGETS[0]} reps at a moderate weight.")
@@ -478,7 +483,7 @@ def method_2_guide(last, today, stored=None):
             today_text += f" ({change_text(plan.change)})"
         guide.lines.append(today_text)
 
-    if len(today) >= METHOD_2_SETS:
+    if len(today) >= METHOD_2_SETS and not deload:
         upcoming = method_2_next(LastSession(today, plan.target, plan.weight))[0]
         guide.lines.append(f"Next session: {METHOD_2_SETS} × {upcoming.target} reps at {kg(upcoming.weight)}")
 
