@@ -18,15 +18,32 @@ AUTO_FINISH_AFTER = timedelta(hours=26)
 AUTO_FINISH_DURATION = timedelta(hours=3)
 
 
+def deload_allowed(athlete, plan):
+    """A deload week needs a plan the athlete has done before: at least one of
+    its exercises logged with sets in a normal session. A free session has
+    nothing to lighten, so it is never a deload."""
+    if plan is None:
+        return False
+    return SessionExercise.objects.filter(
+        session__athlete=athlete,
+        session__is_deload=False,
+        exercise__plan_exercises__plan=plan,
+        sets__isnull=False,
+    ).exists()
+
+
 @transaction.atomic
-def start_session(athlete, plan=None, date=None):
+def start_session(athlete, plan=None, date=None, is_deload=False):
     """Create a session, preloaded with the plan's active exercises in plan
     order. Without a plan (free training) it starts empty. The date defaults
     to today; a past date logs a session that was already done.
 
     The plan must come from Plan.objects.visible_to(athlete). Raises
-    IntegrityError if the athlete already has an open session."""
-    session = Session.objects.create(athlete=athlete, date=date or timezone.localdate())
+    IntegrityError if the athlete already has an open session, and
+    ValueError for a deload week that deload_allowed refuses."""
+    if is_deload and not deload_allowed(athlete, plan):
+        raise ValueError("A deload week needs a plan done before as a normal session")
+    session = Session.objects.create(athlete=athlete, date=date or timezone.localdate(), is_deload=is_deload)
     if plan is not None:
         entries = plan.plan_exercises.filter(exercise__is_active=True).select_related("exercise")
         # An exercise listed twice in a plan is loaded once, at its first position.

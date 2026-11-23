@@ -288,6 +288,19 @@ label.consent {
   margin: 1rem 0 0.5rem;
 }
 label.consent input[type="checkbox"] { flex: none; margin: 0.15rem 0 0; }
+/* Start page: the whole "Deload week" row is the tap target, the switch sits on the right.
+   The hint shows only while the switch is on (CSS only; older browsers just skip it). */
+label.deload-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: var(--tap);
+  margin: 0.5rem 0 0;
+}
+label.deload-switch input[type="checkbox"] { flex: none; margin: 0; }
+.deload-hint { display: none; margin: 0 0 0.5rem; }
+form.start-session:has(.deload-switch input:checked) .deload-hint { display: block; }
 /* Bot trap: off screen for people, still in the form for bots. */
 .honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 

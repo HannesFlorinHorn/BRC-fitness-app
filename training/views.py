@@ -105,7 +105,10 @@ def start(request):
     if request.method == "POST" and form.is_valid():
         try:
             session = services.start_session(
-                request.user, plan=form.cleaned_data["plan"], date=form.cleaned_data["date"]
+                request.user,
+                plan=form.cleaned_data["plan"],
+                date=form.cleaned_data["date"],
+                is_deload=form.cleaned_data["deload"],
             )
         except IntegrityError:
             # A double tap on the button: the first request already started it.

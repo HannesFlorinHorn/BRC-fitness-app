@@ -201,6 +201,64 @@ def test_start_goes_to_the_open_session_instead_of_a_second_one(client_a, athlet
     assert Session.objects.count() == 1
 
 
+def log_plan_exercise(athlete, plan, is_deload=False, with_sets=True):
+    """A finished session with the plan's first exercise, logged directly
+    (start_session would refuse a deload the test needs as history)."""
+    session = Session.objects.create(athlete=athlete, is_deload=is_deload)
+    logged = add_exercise(session, plan.plan_exercises.order_by("position").first().exercise)
+    if with_sets:
+        add_set(logged, Decimal("40"), 6)
+    finish_session(session)
+    return session
+
+
+def start_deload(client, plan):
+    today = timezone.localdate().isoformat()
+    return client.post(reverse("training:start"), {"date": today, "plan": plan.pk if plan else "", "deload": "on"})
+
+
+@pytest.mark.django_db
+def test_deload_week_needs_the_plan_done_before_as_a_normal_session(client_a, athlete_a, athlete_b, plan):
+    def refused(response):
+        assert b"You have not done Legs as a normal session yet" in response.content
+        assert not Session.objects.filter(athlete=athlete_a, finished_at__isnull=True).exists()
+        return True
+
+    # Never done; done by someone else; done only as a deload; added but no sets.
+    assert refused(start_deload(client_a, plan))
+    log_plan_exercise(athlete_b, plan)
+    assert refused(start_deload(client_a, plan))
+    log_plan_exercise(athlete_a, plan, is_deload=True)
+    assert refused(start_deload(client_a, plan))
+    log_plan_exercise(athlete_a, plan, with_sets=False)
+    assert refused(start_deload(client_a, plan))
+
+    # The page keeps the switch on, so the athlete sees what to turn off.
+    assert b'role="switch" checked' in start_deload(client_a, plan).content
+
+    log_plan_exercise(athlete_a, plan)
+    response = start_deload(client_a, plan)
+    session = open_session_of(athlete_a)
+    assert response["Location"] == reverse("training:session_log", args=[session.pk])
+    assert session.is_deload
+
+
+@pytest.mark.django_db
+def test_free_session_cannot_be_a_deload_week(client_a, athlete_a, plan):
+    log_plan_exercise(athlete_a, plan)
+    assert b"A free session cannot be a deload week" in start_deload(client_a, None).content
+    assert not Session.objects.filter(finished_at__isnull=True).exists()
+    with pytest.raises(ValueError):
+        start_session(athlete_a, is_deload=True)
+
+
+@pytest.mark.django_db
+def test_sessions_start_as_normal_sessions_without_the_switch(client_a, athlete_a, plan):
+    assert b'role="switch"' in client_a.get(reverse("training:start")).content
+    client_a.post(reverse("training:start"), {"date": timezone.localdate().isoformat(), "plan": plan.pk})
+    assert not open_session_of(athlete_a).is_deload
+
+
 @pytest.mark.django_db
 def test_finishing_an_empty_session_discards_it(client_a, athlete_a, plan):
     session = start_session(athlete_a, plan)

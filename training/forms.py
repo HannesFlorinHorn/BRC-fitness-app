@@ -2,15 +2,18 @@ from django import forms
 from django.core.validators import MinValueValidator
 from django.utils import timezone
 
+from . import services
 from .models import Plan
 
 
 class StartSessionForm(forms.Form):
     date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
     plan = forms.ModelChoiceField(queryset=Plan.objects.none(), required=False)
+    deload = forms.BooleanField(required=False)
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = user
         self.fields["date"].initial = timezone.localdate
         self.fields["plan"].queryset = Plan.objects.visible_to(user).filter(is_active=True)
 
@@ -19,6 +22,20 @@ class StartSessionForm(forms.Form):
         if date > timezone.localdate():
             raise forms.ValidationError("The date cannot be in the future.")
         return date
+
+    def clean(self):
+        cleaned = super().clean()
+        plan = cleaned.get("plan")
+        if cleaned.get("deload") and "plan" not in self.errors and not services.deload_allowed(self.user, plan):
+            if plan is None:
+                message = "A free session cannot be a deload week. Choose a plan or turn off Deload week."
+            else:
+                message = (
+                    f"You have not done {plan.name} as a normal session yet. "
+                    "Turn off Deload week and start a normal session first."
+                )
+            raise forms.ValidationError(message)
+        return cleaned
 
 
 class WeightField(forms.DecimalField):
