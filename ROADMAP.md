@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-11-23. Current milestone: **2.1**.
+Last updated: 2026-12-25. Current milestone: **2.2**.
 
 Goal: the training season has already started, so the first priority is a small, reliable app that collects data. Everything fancy comes later.
 
@@ -60,27 +60,26 @@ Goal: colleagues can reach it over HTTPS and start logging.
 
 Everything else from 1.3 moved to Milestone 2 (first block) on 2026-11-15.
 
-## Milestone 2.1: secure the server and open up
+## Milestone 2.1: secure the server and open up (done 2026-12-25)
 
 Goal: the real data is safe on the server, and new people can find the app and register. Work in this order; registration and the landing page each get their own plan, agreed with the owner, before coding.
 
-- [ ] Nightly SQLite backup copied off the server (off the NAS too); restore tested once. Priority: high
-- [ ] Nightly `python manage.py clearsessions` to delete expired logins, in the same nightly job as the backup. Priority: low
 - [x] Deploy script `deploy/deploy.sh`: refuses local changes, backup with `backup_db` (last 2 in `~/backups`; stops if the database is missing or empty), fast-forward pull, install, migrate, collectstatic, check, restart, smoke test of the login page; prints how to go back on failure. Dry-run tested against a throwaway clone; the first real run is the 2.1 deploy
-- [ ] Server setup in the repo: copy of the systemd service file and a short `docs/SERVER.md` (no secrets, no domain), so the container can be rebuilt or moved to the Pi. Priority: low
 - [x] Privacy notice updated (2026-11-15): registration with the club code and consent checkbox, no access logs stored, hosting on a privately run server in Germany (host not named, no data processing agreement: owner's decision)
-- [ ] Have both legal texts checked before the invite link goes out. Ask the friend to confirm nginx keeps no access or error logs with IP addresses for this domain, or the privacy notice is wrong. Priority: high
+- [x] Have both legal texts checked before the invite link goes out. Ask the friend to confirm nginx keeps no access or error logs with IP addresses for this domain, or the privacy notice is wrong. Priority: high
 - [x] Registration with the club code and invite link (`/register/?code=...`), consent checkbox, newest accounts first in the admin. Existing athletes are informed by the owner; the "how to log in" note was dropped (the invite link replaces it)
 - [x] Landing page at `/` (history moved to `/history/`; logged-in athletes are sent there): sticky header with section links, Sign up (while registration is open) and Log in; a Features section with screenshots from a demo database (never real data) and an Install section with home screen steps for iPhone and Android; home screen icon from the club flag; `noindex` on every page
 - [x] Deload week (urgent, inserted 2026-11-23 for KW 48): the athlete turns on "Deload week" when starting a session from a plan done before; Methode 1 suggests Sets 3+4 at the Set 2 weight × 5, Methode 2 shows the coach's rule as a hint; deload sessions never count for later suggestions; "Deload week" label in history, log and detail. Methode 2 is ticked done after 2 sets
-- [ ] Fix the suggestions for the deload week (plan with the owner first). Methode 2 today prefills the normal weight and target reps and still plans Set 3, so the athlete works out −30 % × 15 alone; the "No normal session for this exercise yet" hint exists only for Methode 1. Also to discuss: "different weights, plan kept" means an athlete who works up within a session (e.g. Split squats 10 / 15 / 17.5 kg × 15) never gets a raise. Priority: high
-- [ ] Deploy 2.1 to the server (by the owner, at the end of the milestone). The script is not on the server yet, so the first time: `git pull` by hand (it does not touch the database), then `./deploy/deploy.sh --now`, which backs up before migrating. Then check that registration is closed, then set `REGISTRATION_CODE` (three words with hyphens), restart and register once with a test account via the invite link. Send the link around only after the legal check
+- [x] Deploy 2.1 to the server (by the owner, at the end of the milestone). The script is not on the server yet, so the first time: `git pull` by hand (it does not touch the database), then `./deploy/deploy.sh --now`, which backs up before migrating. Then check that registration is closed, then set `REGISTRATION_CODE` (three words with hyphens), restart and register once with a test account via the invite link. Send the link around only after the legal check
 - [x] Retire `run_training.sh` on the laptop (it would start a second, diverging copy of the data)
 
-Done when: a nightly off-server backup has been restored once, updates run through the deploy script, and a new person can register under the agreed rules after accepting the updated privacy notice.
+Done when: updates run through the deploy script, and a new person can register under the agreed rules after accepting the updated privacy notice. (The off-server backup moved to 2.2 on 2026-12-25.)
+
+Moved to Milestone 2.2 on 2026-12-25: nightly off-server backup with `clearsessions`, the deload suggestion fix, server setup in the repo.
 
 ## Milestone 2.2: make it useful
 
+- [ ] Nightly job on the server: SQLite backup copied off the server (off the NAS too), restore tested once, plus `python manage.py clearsessions` to delete expired logins. Where the copies go is still to be decided with the owner. Priority: low
 - [ ] Only nginx may reach Gunicorn: `config/gunicorn.conf.py` still binds to `0.0.0.0:8000`. Make the address configurable (`GUNICORN_BIND`, default `127.0.0.1:8000`) and set up a firewall in the container (`ufw`): port 8000 only from nginx's address, SSH only from the VPN, everything else incoming blocked. The container has its own IP in the friend's home network, so today any device there can reach Gunicorn and SSH directly. Needed before the login limit in Milestone 3. When the bind address changes, set `SMOKE_URL` for `deploy/deploy.sh`
 - [ ] Container hardening: SSH keys only, automatic security updates, journald size limit so logs cannot fill the disk
 - [ ] Raise HSTS (`SECURE_HSTS_SECONDS`) from 1 hour to 1 year once HTTPS has run stably for a few weeks
@@ -88,11 +87,13 @@ Done when: a nightly off-server backup has been restored once, updates run throu
 - [ ] Coach overview page (athletes, last session, consistency) instead of the admin
 - [ ] Edit and delete sessions, exercise catalog page, CSV export
 - [ ] Session notes field back in the athlete pages, without losing typed text (e.g. notes asked on a finish page, or autosaved). The backend still stores notes; only the field was removed in 1.2.
+- [ ] Fix the suggestions for the deload week (plan with the owner first). Methode 2 today prefills the normal weight and target reps and still plans Set 3, so the athlete works out −30 % × 15 alone; the "No normal session for this exercise yet" hint exists only for Methode 1. Also to discuss: "different weights, plan kept" means an athlete who works up within a session (e.g. Split squats 10 / 15 / 17.5 kg × 15) never gets a raise. Priority: low
 - [ ] Deload weeks, the rest: Methode 2 suggestions at −30 % (today only a hint), and whether the app should count deload weeks itself instead of the athlete's switch (the deload week itself is done in 2.1)
 - [ ] "My plans" page: athletes create their own plans, add and reorder exercises (model exists since 1.1; until then plans are created in the admin)
 - [ ] Feedback field (details to be agreed with the owner)
 - [ ] Session log shows which exercises are still open vs done. Decide when a weight exercise counts as done (first set, marked by the athlete, or target sets reached once the Methode rules exist) and how strong the highlight is (a red border on every open card was too much).
 - [ ] Forgotten password: at least a hint on the login page whom to contact (the owner resets it in the admin); reset by email only later, it needs an email provider
+- [ ] Server setup in the repo: copy of the systemd service file and a short `docs/SERVER.md` (no secrets, no domain), so the container can be rebuilt or moved to the Pi. Priority: low
 - [ ] Notice when something fails: alert when the nightly backup did not run, uptime check for the app (an outside service; ask first)
 
 ## Milestone 3: phone polish
@@ -161,4 +162,5 @@ Done when: a nightly off-server backup has been restored once, updates run throu
 - 2026-11-15: **Deploy script** `deploy/deploy.sh` replaces the manual update steps. Backups use a `backup_db` command (SQLite's backup function through Django's connection, checked with `integrity_check`), so the server needs no `sqlite3` program and the nightly backup can reuse it. No automatic rollback: on failure the script prints the old commit and the backup path.
 - 2026-11-05: The athlete page for building own plans moves to **Milestone 2**. Until then, plans are created in the admin.
 - 2026-11-23: **Deload week pulled into 2.1** (KW 48 is a deload week). The athlete marks the whole session with a switch at the start (Pico's switch, no JavaScript); only for a plan with at least one exercise logged in a normal session, never for a free session. Methode 1: warm-ups from the normal working weight, Sets 3+4 at the Set 2 weight (75 %) × 5, Set 5 optional. Methode 2 keeps its suggestions and shows the coach's rule as a hint. Deload sessions are left out of every later suggestion. **Methode 2 is now done after 2 sets** in every session (simpler, and a deload has one set fewer).
+- 2026-12-25: **Milestone 2.1 done** (deploy and legal check confirmed by the owner). Moved to 2.2: the nightly off-server backup, combined with `clearsessions` into one task (priority high); the deload suggestion fix (now low priority); server setup in the repo. Current milestone is now 2.2.
 - Open: Methode 2 deload weights and automatic counting of deload weeks (Milestone 2.2).
