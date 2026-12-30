@@ -3,7 +3,6 @@ from functools import wraps
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError
-from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -76,14 +75,7 @@ def with_open_exercise(view):
 
 
 def history(request):
-    open_session = services.get_open_session(request.user)
-    sessions = (
-        Session.objects.filter(athlete=request.user, finished_at__isnull=False)
-        .annotate(exercise_count=Count("exercises", distinct=True), set_count=Count("exercises__sets", distinct=True))
-        .prefetch_related("exercises__exercise__category")
-        # Explicit: Django drops the model's default ordering in queries that count (GROUP BY).
-        .order_by("-date", "-created_at")
-    )
+    open_session, sessions = services.history(request.user)
     return render(request, "training/history.html", {"sessions": sessions, "open_session": open_session})
 
 

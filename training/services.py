@@ -7,6 +7,7 @@ functions never look anything up by id.
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import Count, prefetch_related_objects
 from django.utils import timezone
 
 from . import methode
@@ -147,3 +148,21 @@ def get_open_session(athlete):
     for session in open_sessions.filter(created_at__lte=timezone.now() - AUTO_FINISH_AFTER):
         finish_session(session, finished_at=session.created_at + AUTO_FINISH_DURATION)
     return open_sessions.first()
+
+
+def history(athlete):
+    """The athlete's open session (or None) and finished sessions, newest
+    first: what the history page and the API show. Finishes sessions past
+    the time limit first, so they appear in the list."""
+    open_session = get_open_session(athlete)
+    if open_session is not None:
+        # Its label reads the categories of its exercises.
+        prefetch_related_objects([open_session], "exercises__exercise__category")
+    sessions = (
+        Session.objects.filter(athlete=athlete, finished_at__isnull=False)
+        .annotate(exercise_count=Count("exercises", distinct=True), set_count=Count("exercises__sets", distinct=True))
+        .prefetch_related("exercises__exercise__category")
+        # Explicit: Django drops the model's default ordering in queries that count (GROUP BY).
+        .order_by("-date", "-created_at")
+    )
+    return open_session, sessions

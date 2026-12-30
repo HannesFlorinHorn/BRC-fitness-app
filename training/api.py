@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import services
+from .serializers import HistorySessionSerializer, OpenSessionSerializer
 
 
 class ApiView(APIView):
@@ -35,5 +36,19 @@ class MeView(ApiView):
                 "email": user.email,
                 "is_staff": user.is_staff,
                 "open_session": open_session.pk if open_session else None,
+            }
+        )
+
+
+class SessionListView(ApiView):
+    """The history: the open session (or null) and the finished sessions,
+    newest first. React formats the dates and groups them by month."""
+
+    def get(self, request):
+        open_session, sessions = services.history(request.user)
+        return Response(
+            {
+                "open_session": OpenSessionSerializer(open_session).data if open_session else None,
+                "sessions": HistorySessionSerializer(sessions, many=True).data,
             }
         )

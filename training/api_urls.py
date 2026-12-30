@@ -8,4 +8,6 @@ app_name = "api"
 urlpatterns = [
     # Who is logged in and their open session GET
     path("me/", api.MeView.as_view(), name="me"),
+    # History: open session and finished sessions GET
+    path("sessions/", api.SessionListView.as_view(), name="sessions"),
 ]

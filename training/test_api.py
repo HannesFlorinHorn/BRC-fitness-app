@@ -2,9 +2,12 @@
 
 import uuid
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.urls.converters import UUIDConverter
 from django.utils import timezone
@@ -12,8 +15,8 @@ from rest_framework.permissions import AllowAny
 
 from accounts.models import User
 from training import api, api_urls
-from training.models import Session
-from training.services import start_session
+from training.models import Category, Exercise, Session
+from training.services import add_exercise, add_set, finish_session, mark_done, start_session
 
 METHODS = ["get", "post", "put", "patch", "delete"]
 
@@ -21,6 +24,11 @@ METHODS = ["get", "post", "put", "patch", "delete"]
 @pytest.fixture
 def athlete_a():
     return User.objects.create_user(email="a@example.com", password="pw")
+
+
+@pytest.fixture
+def athlete_b():
+    return User.objects.create_user(email="b@example.com", password="pw")
 
 
 @pytest.fixture
@@ -121,3 +129,144 @@ def test_api_keeps_csrf_checks_for_logged_in_athletes(athlete_a):
     response = client.post(reverse("api:me"), {}, content_type="application/json")
     assert response.status_code == 403
     assert "CSRF" in response.json()["detail"]
+
+
+# History: GET /api/sessions/
+
+
+@pytest.fixture
+def squats():
+    # No Methode, so the tests get no warm-ups or suggestions.
+    return Exercise.objects.create(name="Box squats", category=Category.objects.get(name="legs"))
+
+
+@pytest.fixture
+def curls():
+    return Exercise.objects.create(name="Cable curls", category=Category.objects.get(name="arms"))
+
+
+@pytest.fixture
+def planks():
+    return Exercise.objects.create(
+        name="Side planks", category=Category.objects.get(name="core"), tracking=Exercise.Tracking.CHECK
+    )
+
+
+def logged(athlete, *exercises, sets=1, finish=True, **start):
+    session = start_session(athlete, **start)
+    for exercise in exercises:
+        logged_exercise = add_exercise(session, exercise)
+        if exercise.tracking == Exercise.Tracking.CHECK:
+            mark_done(logged_exercise)
+            continue
+        for _ in range(sets):
+            add_set(logged_exercise, Decimal("60"), 8)
+    if finish:
+        finish_session(session)
+    return session
+
+
+def history(client):
+    response = client.get(reverse("api:sessions"))
+    assert response.status_code == 200
+    assert "no-store" in response["Cache-Control"]
+    return response.json()
+
+
+@pytest.mark.django_db
+def test_history_is_empty_at_first(client_a):
+    assert history(client_a) == {"open_session": None, "sessions": []}
+
+
+@pytest.mark.django_db
+def test_history_lists_finished_sessions_with_label_and_counts(client_a, athlete_a, squats, curls, planks):
+    session = logged(athlete_a, squats, curls, planks, sets=3)
+    assert history(client_a)["sessions"] == [
+        {
+            "id": str(session.pk),
+            "date": session.date.isoformat(),
+            "label": "Legs · Arms · Core",
+            "is_deload": False,
+            "exercise_count": 3,
+            "set_count": 6,
+        }
+    ]
+
+
+@pytest.mark.django_db
+def test_history_shows_the_open_session_apart(client_a, athlete_a, squats):
+    finished = logged(athlete_a, squats)
+    running = logged(athlete_a, squats, finish=False)
+    data = history(client_a)
+    assert data["open_session"] == {
+        "id": str(running.pk),
+        "date": running.date.isoformat(),
+        "label": "Legs",
+        "is_deload": False,
+    }
+    assert [s["id"] for s in data["sessions"]] == [str(finished.pk)]
+
+
+@pytest.mark.django_db
+def test_history_marks_deload_sessions(client_a, athlete_a, squats):
+    session = logged(athlete_a, squats, finish=False)
+    Session.objects.filter(pk=session.pk).update(is_deload=True)
+    assert history(client_a)["open_session"]["is_deload"] is True
+
+    finish_session(session)
+    assert history(client_a)["sessions"][0]["is_deload"] is True
+
+
+@pytest.mark.django_db
+def test_history_lists_newest_training_date_first(client_a, athlete_a, squats):
+    today = timezone.localdate()
+    yesterday = logged(athlete_a, squats, date=today - timedelta(days=1))
+    earlier_today = logged(athlete_a, squats, date=today)
+    later_today = logged(athlete_a, squats, date=today)
+    # Logged last, but trained three days ago.
+    three_days_ago = logged(athlete_a, squats, date=today - timedelta(days=3))
+
+    ids = [s["id"] for s in history(client_a)["sessions"]]
+    assert ids == [str(s.pk) for s in (later_today, earlier_today, yesterday, three_days_ago)]
+
+
+@pytest.mark.django_db
+def test_history_finishes_a_session_past_26_hours(client_a, athlete_a, squats):
+    session = logged(athlete_a, squats, finish=False)
+    Session.objects.filter(pk=session.pk).update(created_at=timezone.now() - timedelta(hours=26, minutes=1))
+    data = history(client_a)
+    assert data["open_session"] is None
+    assert [s["id"] for s in data["sessions"]] == [str(session.pk)]
+
+
+@pytest.mark.django_db
+def test_athlete_cannot_see_another_athletes_history(client_a, athlete_b, squats):
+    logged(athlete_b, squats)
+    logged(athlete_b, squats, finish=False)
+    assert history(client_a) == {"open_session": None, "sessions": []}
+
+
+@pytest.mark.django_db
+def test_staff_accounts_get_an_empty_history(client, athlete_a, squats):
+    logged(athlete_a, squats)
+    client.force_login(User.objects.create_user(email="coach@example.com", password="pw", is_staff=True))
+    assert history(client) == {"open_session": None, "sessions": []}
+
+
+@pytest.mark.django_db
+def test_history_query_count_does_not_grow_with_the_sessions(client_a, athlete_a, squats, curls):
+    def queries():
+        with CaptureQueriesContext(connection) as captured:
+            history(client_a)
+        return len(captured)
+
+    logged(athlete_a, squats, curls)
+    logged(athlete_a, squats, curls, finish=False)
+    few = queries()
+
+    open_session = Session.objects.get(athlete=athlete_a, finished_at__isnull=True)
+    finish_session(open_session)
+    for _ in range(9):
+        logged(athlete_a, squats, curls, sets=2)
+    logged(athlete_a, curls, squats, finish=False)
+    assert queries() == few
