@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-12-25. Current milestone: **2.2**.
+Last updated: 2026-12-30. Current milestone: **2.2**.
 
 Goal: the training season has already started, so the first priority is a small, reliable app that collects data. Everything fancy comes later.
 
@@ -77,9 +77,24 @@ Done when: updates run through the deploy script, and a new person can register 
 
 Moved to Milestone 2.2 on 2026-12-25: nightly off-server backup with `clearsessions`, the deload suggestion fix, server setup in the repo.
 
-## Milestone 2.2: make it useful
+## Milestone 2.2: React frontend
 
-- [ ] Nightly job on the server: SQLite backup copied off the server (off the NAS too), restore tested once, plus `python manage.py clearsessions` to delete expired logins. Where the copies go is still to be decided with the owner. Priority: low
+Goal: the training pages run as a React app at `/app/`, fed by a JSON API at `/api/` (Django REST Framework), without the full page reload after every saved set. The old Django pages keep working until phase 6, so athletes can always log. Each phase is planned in detail with the owner before coding, and ends with passing tests and a deploy, so the server never holds half-finished work. No new features until the switch is done (they would have to be built twice).
+
+Stays Django: landing page, login, registration, legal pages, error pages, admin. The logic stays in Python (`training/methode.py`, `training/services.py`); React only shows data and sends it, it never calculates suggestions.
+
+- [ ] Phase 1, read-only API: DRF settings (login only through the Django session cookie, 403 JSON instead of the login redirect, browsable API only with `DEBUG` on, `no-store` on answers), `GET /api/me/` (email, staff yes/no, open session; runs the 26-hour auto-finish), `GET /api/sessions/` (history), `GET /api/sessions/<id>/` (one session; another athlete's id gives 404). API permission tests (athlete A vs B) in `training/test_api.py`
+- [ ] Phase 2, frontend skeleton: React at `/app/`, using the Django login cookie and CSRF token, built into the static files, `deploy/deploy.sh` adjusted. To decide when planning: TypeScript, and where the frontend is built (laptop with the built files committed, or on the server with Node)
+- [ ] Phase 3, history and session detail in React
+- [ ] Phase 4, logging flow: write endpoints and React pages for start, session log, sets page (no reload after "Save set"), add exercise, tick, move, delete last set, finish. Staff stay read-only. Errors shown clearly, typed values kept on a bad connection. Open question: whether `/api/sessions/<id>/` also returns a running session (marked open)
+- [ ] Phase 5, trial run: the owner and 1-2 athletes log with `/app/` while the old pages stay available
+- [ ] Phase 6, switch over: the old training addresses forward to `/app/`; the old templates are removed after a few weeks without problems
+- [ ] Nightly job on the server: SQLite backup copied off the server (off the NAS too), restore tested once, plus `python manage.py clearsessions` to delete expired logins. Where the copies go is still to be decided with the owner. Priority: low Owner's decision 2026-12-30: later in this milestone, not before phase 1
+
+Done when: athletes log their sessions in the React app, the old training addresses forward to it, and the API permission tests (athlete A vs B) pass.
+
+## Milestone 2.3: make it useful
+
 - [ ] Only nginx may reach Gunicorn: `config/gunicorn.conf.py` still binds to `0.0.0.0:8000`. Make the address configurable (`GUNICORN_BIND`, default `127.0.0.1:8000`) and set up a firewall in the container (`ufw`): port 8000 only from nginx's address, SSH only from the VPN, everything else incoming blocked. The container has its own IP in the friend's home network, so today any device there can reach Gunicorn and SSH directly. Needed before the login limit in Milestone 3. When the bind address changes, set `SMOKE_URL` for `deploy/deploy.sh`
 - [ ] Container hardening: SSH keys only, automatic security updates, journald size limit so logs cannot fill the disk
 - [ ] Raise HSTS (`SECURE_HSTS_SECONDS`) from 1 hour to 1 year once HTTPS has run stably for a few weeks
@@ -98,7 +113,7 @@ Moved to Milestone 2.2 on 2026-12-25: nightly off-server backup with `clearsessi
 
 ## Milestone 3: phone polish
 
-- [ ] Limit failed login attempts (e.g. `django-axes`; new dependency, ask first; needs the visitor's real IP from nginx and the Gunicorn firewall from 2.2, or the limit can be bypassed)
+- [ ] Limit failed login attempts (e.g. `django-axes`; new dependency, ask first; needs the visitor's real IP from nginx and the Gunicorn firewall from 2.3, or the limit can be bypassed)
 - [ ] Two-factor login for staff accounts (to be planned with the owner)
 - [ ] Move the admin away from the well-known `/admin/` address
 - [ ] Better logging screens (steppers, rest timer, keep screen awake)
@@ -163,4 +178,6 @@ Moved to Milestone 2.2 on 2026-12-25: nightly off-server backup with `clearsessi
 - 2026-11-05: The athlete page for building own plans moves to **Milestone 2**. Until then, plans are created in the admin.
 - 2026-11-23: **Deload week pulled into 2.1** (KW 48 is a deload week). The athlete marks the whole session with a switch at the start (Pico's switch, no JavaScript); only for a plan with at least one exercise logged in a normal session, never for a free session. Methode 1: warm-ups from the normal working weight, Sets 3+4 at the Set 2 weight (75 %) × 5, Set 5 optional. Methode 2 keeps its suggestions and shows the coach's rule as a hint. Deload sessions are left out of every later suggestion. **Methode 2 is now done after 2 sets** in every session (simpler, and a deload has one set fewer).
 - 2026-12-25: **Milestone 2.1 done** (deploy and legal check confirmed by the owner). Moved to 2.2: the nightly off-server backup, combined with `clearsessions` into one task (priority high); the deload suggestion fix (now low priority); server setup in the repo. Current milestone is now 2.2.
-- Open: Methode 2 deload weights and automatic counting of deload weeks (Milestone 2.2).
+- 2026-12-30: **React frontend as the new Milestone 2.2** (owner's decision), replacing the plan of a small plain-JS file for the sets page. The old Django pages stay until the switch is done; landing page, login, registration, legal pages, error pages and admin stay Django. API with Django REST Framework 3.18.3 (without the optional `django-filter` and `Markdown`), login only through the Django session cookie. The former 2.2 ("make it useful") becomes **2.3**; the nightly backup stays in 2.2, after phase 1.
+- Open: Methode 2 deload weights and automatic counting of deload weeks (Milestone 2.3).
+- Open: whether the session detail endpoint also returns a running session (decide when planning phase 4).

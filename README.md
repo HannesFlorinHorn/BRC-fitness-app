@@ -22,7 +22,7 @@ A private project for the BRC training group, not run by the Berliner Ruder-Club
 
 ## Tech stack
 
-- Python and Django with server-rendered templates. No JavaScript framework and no separate API.
+- Python and Django with server-rendered templates. Moving to a React app with a JSON API (Django REST Framework) during Milestone 2.2, see `ROADMAP.md`.
 - SQLite in WAL mode
 - Pico.css plus a small `custom.css` with the [design tokens](docs/design/DESIGN.md)
 - WhiteNoise for static files, Gunicorn behind nginx in production

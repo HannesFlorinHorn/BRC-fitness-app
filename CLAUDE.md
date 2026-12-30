@@ -10,7 +10,8 @@ Small Django web app for a training group (about 10 people). Athletes log traini
 
 ## Stack (Milestone 1)
 
-- Python + Django, server-rendered pages (Django templates and forms). No separate API and no JavaScript framework.
+- Python + Django, server-rendered pages (Django templates and forms).
+- Milestone 2.2 replaces the training pages step by step with a React app at `/app/`, fed by a JSON API at `/api/` (Django REST Framework). The plan and its phases are in `ROADMAP.md`. Landing page, login, registration, legal pages, error pages and admin stay Django pages. The logic stays in Python (`training/methode.py`, `training/services.py`); React never calculates suggestions. The API accepts only the Django session cookie (no tokens, no password login), keeps CSRF checks on every request that changes data, and answers 403 JSON instead of redirecting to the login page. The old pages keep working until the switch is done.
 - Database: **SQLite** (one file, `db.sqlite3`, never committed to Git; `DATABASE_PATH` moves it, e.g. outside the project folder on the server). WAL mode, so `db.sqlite3-wal` and `db.sqlite3-shm` belong to it.
 - Login: Django's built-in auth with a custom user model (`accounts.User`, email as the login field, no username). Accounts are created by the owner in the Django admin or by the athletes themselves on `/register/` with the club code (`REGISTRATION_CODE` in `.env`; empty = registration closed). The invite link `/register/?code=...` fills the code in. New accounts are active athletes at once, never staff; consent to the privacy notice is a required checkbox and is not stored. No email sending.
 - Styling: Pico.css (a single CSS file) plus a small `static/css/custom.css` that applies the design tokens. No JS build step.
@@ -21,7 +22,7 @@ Small Django web app for a training group (about 10 people). Athletes log traini
 
 ## Out of scope until the roadmap says so
 
-Django REST Framework, React, Vite, TypeScript, Tailwind build, service worker, offline sync, PWA install features (web app manifest), Postgres, Docker. If a task seems to need one of these, stop and ask. Allowed since 2.1: the `apple-touch-icon` and the home screen instructions on the landing page.
+Tailwind build, service worker, offline sync, PWA install features (web app manifest), Postgres, Docker. If a task seems to need one of these, stop and ask. Allowed since 2.1: the `apple-touch-icon` and the home screen instructions on the landing page. Allowed since 2.2: Django REST Framework and React. The frontend tooling (Vite, TypeScript, where it is built) is decided when planning phase 2; ask before adding any of it.
 
 ## Data model
 
@@ -40,10 +41,10 @@ Do not name a model `Set` (it clashes with Python's `set`).
 
 ## Roles and permissions
 
-- Athlete: sees and edits only their own sessions. Every athlete-facing query must filter by `request.user`. Never fetch a Session, SessionExercise, ExerciseSet or Plan by id alone. Athletes can read club plans but not change them.
+- Athlete: sees and edits only their own sessions. Every athlete-facing query must filter by `request.user`, in pages and API endpoints alike. Never fetch a Session, SessionExercise, ExerciseSet or Plan by id alone. Athletes can read club plans but not change them.
 - Coach: has two accounts. A normal athlete account for their own training, and a staff account that reads everything through the Django admin. No coach pages yet.
 - Staff accounts are read-only in athlete pages: they cannot start or log sessions. Only the owner changes roles, in the admin.
-- Keep at least one automated test proving that athlete A cannot read, edit or delete athlete B's data (page and direct-URL access). Run it before every commit.
+- Keep at least one automated test proving that athlete A cannot read, edit or delete athlete B's data (page and direct-URL access, and every API endpoint). Run it before every commit.
 
 ## Commands
 
@@ -112,4 +113,5 @@ English for all UI text, code, comments and commits. Exception: the legal notice
 
 ## Open questions (ask the owner, do not guess)
 
-1. Deload weeks for Methode 2: whether the app should suggest the −30 % weights (today only a hint), and whether deload weeks should be counted automatically. Milestone 2.2.
+1. Deload weeks for Methode 2: whether the app should suggest the −30 % weights (today only a hint), and whether deload weeks should be counted automatically. Milestone 2.3.
+2. Whether `/api/sessions/<id>/` also returns a running session (marked open). Decide when planning phase 4 of Milestone 2.2.
