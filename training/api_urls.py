@@ -1,0 +1,11 @@
+from django.urls import path
+
+from . import api
+
+# The namespace tells accounts/login_required.py to answer 403 JSON instead of redirecting.
+app_name = "api"
+
+urlpatterns = [
+    # Who is logged in and their open session GET
+    path("me/", api.MeView.as_view(), name="me"),
+]

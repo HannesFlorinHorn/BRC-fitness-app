@@ -61,6 +61,16 @@ def test_production_starts_with_a_long_registration_code():
     assert result.stdout.strip().splitlines()[-1] == "oar blade harbour"
 
 
+def test_production_api_speaks_json_only():
+    script = (
+        "from rest_framework.settings import api_settings;"
+        "print([r.__name__ for r in api_settings.DEFAULT_RENDERER_CLASSES])"
+    )
+    result = manage("shell", "-c", script)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "['JSONRenderer']"
+
+
 def test_errors_reach_the_console_but_not_found_does_not():
     script = (
         "import logging;"

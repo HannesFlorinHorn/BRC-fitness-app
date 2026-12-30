@@ -79,7 +79,8 @@ MIDDLEWARE = [
     "accounts.session_lifetime.SessionLifetimeMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    # Django's LoginRequiredMiddleware, but API addresses answer 403 JSON instead of redirecting.
+    "accounts.login_required.LoginRequiredMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -129,6 +130,19 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+
+# JSON API for the React app (ROADMAP 2.2). Login only through the Django
+# session cookie, so the API shares the pages' login, lifetime and CSRF checks;
+# no tokens and no password with every request. Every API view requires a
+# login unless it says otherwise (second lock, see accounts/login_required.py).
+# The API explorer in the browser exists only with DEBUG on.
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"]
+    + (["rest_framework.renderers.BrowsableAPIRenderer"] if DEBUG else []),
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+}
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "training:history"
