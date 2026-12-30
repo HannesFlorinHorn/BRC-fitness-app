@@ -114,4 +114,3 @@ English for all UI text, code, comments and commits. Exception: the legal notice
 ## Open questions (ask the owner, do not guess)
 
 1. Deload weeks for Methode 2: whether the app should suggest the −30 % weights (today only a hint), and whether deload weeks should be counted automatically. Milestone 2.3.
-2. Whether `/api/sessions/<id>/` also returns a running session (marked open). Decide when planning phase 4 of Milestone 2.2.

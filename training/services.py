@@ -7,7 +7,7 @@ functions never look anything up by id.
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Count, prefetch_related_objects
+from django.db.models import Count, Prefetch, prefetch_related_objects
 from django.utils import timezone
 
 from . import methode
@@ -166,3 +166,12 @@ def history(athlete):
         .order_by("-date", "-created_at")
     )
     return open_session, sessions
+
+
+def load_details(session):
+    """Load the session's exercises in order, each with its catalog entry,
+    category and sets, in a fixed number of queries: for the detail page,
+    the API and the session's label."""
+    exercises = SessionExercise.objects.select_related("exercise__category").prefetch_related("sets")
+    prefetch_related_objects([session], Prefetch("exercises", queryset=exercises))
+    return session

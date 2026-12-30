@@ -16,7 +16,7 @@ from rest_framework.permissions import AllowAny
 from accounts.models import User
 from training import api, api_urls
 from training.models import Category, Exercise, Session
-from training.services import add_exercise, add_set, finish_session, mark_done, start_session
+from training.services import add_exercise, add_set, finish_session, mark_done, move_exercise, start_session
 
 METHODS = ["get", "post", "put", "patch", "delete"]
 
@@ -270,3 +270,132 @@ def test_history_query_count_does_not_grow_with_the_sessions(client_a, athlete_a
         logged(athlete_a, squats, curls, sets=2)
     logged(athlete_a, curls, squats, finish=False)
     assert queries() == few
+
+
+# One session: GET /api/sessions/<id>/
+
+
+def detail(client, session_id):
+    return client.get(reverse("api:session", args=[session_id]))
+
+
+@pytest.mark.django_db
+def test_detail_shows_exercises_and_sets_in_order(client_a, athlete_a, squats, planks):
+    session = start_session(athlete_a)
+    squat = add_exercise(session, squats)
+    for weight, reps in (("40", 10), ("62.5", 8)):
+        add_set(squat, Decimal(weight), reps)
+    plank = add_exercise(session, planks)
+    mark_done(plank)
+    Session.objects.filter(pk=session.pk).update(notes="Felt strong", is_deload=True)
+    finish_session(session)
+
+    response = detail(client_a, session.pk)
+    assert response.status_code == 200
+    assert "no-store" in response["Cache-Control"]
+    assert response.json() == {
+        "id": str(session.pk),
+        "date": session.date.isoformat(),
+        "label": "Legs · Core",
+        "is_deload": True,
+        "is_finished": True,
+        "notes": "Felt strong",
+        "exercises": [
+            {
+                "id": str(squat.pk),
+                "name": "Box squats",
+                "category": "legs",
+                "method": None,
+                "tracking": "sets",
+                "is_done": False,
+                "sets": [{"number": 1, "weight_kg": 40, "reps": 10}, {"number": 2, "weight_kg": 62.5, "reps": 8}],
+            },
+            {
+                "id": str(plank.pk),
+                "name": "Side planks",
+                "category": "core",
+                "method": None,
+                "tracking": "check",
+                "is_done": True,
+                "sets": [],
+            },
+        ],
+    }
+
+
+@pytest.mark.django_db
+def test_detail_follows_the_order_the_athlete_chose(client_a, athlete_a, squats, curls):
+    session = logged(athlete_a, squats, curls, finish=False)
+    move_exercise(session.exercises.get(exercise=curls), -1)
+    names = [e["name"] for e in detail(client_a, session.pk).json()["exercises"]]
+    assert names == ["Cable curls", "Box squats"]
+
+
+@pytest.mark.django_db
+def test_detail_shows_a_running_session_as_not_finished(client_a, athlete_a, squats):
+    session = logged(athlete_a, squats, finish=False)
+    response = detail(client_a, session.pk)
+    assert response.status_code == 200
+    assert response.json()["is_finished"] is False
+
+
+@pytest.mark.django_db
+def test_detail_finishes_a_session_past_26_hours(client_a, athlete_a, squats):
+    session = logged(athlete_a, squats, finish=False)
+    Session.objects.filter(pk=session.pk).update(created_at=timezone.now() - timedelta(hours=26, minutes=1))
+    assert detail(client_a, session.pk).json()["is_finished"] is True
+
+
+@pytest.mark.django_db
+def test_detail_of_an_empty_session_past_26_hours_is_gone(client_a, athlete_a):
+    session = start_session(athlete_a)
+    Session.objects.filter(pk=session.pk).update(created_at=timezone.now() - timedelta(hours=26, minutes=1))
+    assert detail(client_a, session.pk).status_code == 404
+
+
+@pytest.mark.django_db
+def test_athlete_cannot_see_another_athletes_session(client_a, athlete_b, squats):
+    finished = logged(athlete_b, squats)
+    running = logged(athlete_b, squats, finish=False)
+    made_up = detail(client_a, uuid.uuid4())
+    assert made_up.status_code == 404
+    for theirs in (finished, running):
+        response = detail(client_a, theirs.pk)
+        # Exactly like an id that does not exist, so nobody learns which ids are real.
+        assert response.status_code == 404
+        assert response.content == made_up.content
+
+
+@pytest.mark.django_db
+def test_staff_accounts_cannot_see_athletes_sessions(client, athlete_a, squats):
+    session = logged(athlete_a, squats)
+    client.force_login(User.objects.create_user(email="coach@example.com", password="pw", is_staff=True))
+    assert detail(client, session.pk).status_code == 404
+
+
+@pytest.mark.django_db
+def test_detail_query_count_does_not_grow_with_exercises_and_sets(client_a, athlete_a, squats, curls, planks):
+    def queries(session):
+        with CaptureQueriesContext(connection) as captured:
+            assert detail(client_a, session.pk).status_code == 200
+        return len(captured)
+
+    small = logged(athlete_a, squats, curls)
+    big = start_session(athlete_a)
+    for number in range(8):
+        add_set(add_exercise(big, Exercise.objects.create(name=f"Row {number}", category=squats.category)), Decimal("50"), 10)
+    for exercise in (squats, curls):
+        logged_exercise = add_exercise(big, exercise)
+        for _ in range(5):
+            add_set(logged_exercise, Decimal("60"), 8)
+    mark_done(add_exercise(big, planks))
+    finish_session(big)
+    assert queries(big) == queries(small)
+
+
+@pytest.mark.django_db
+def test_detail_page_still_sends_a_running_session_to_the_log(client_a, athlete_a, squats):
+    session = logged(athlete_a, squats, finish=False)
+    response = client_a.get(reverse("training:session_detail", args=[session.pk]))
+    assert response.status_code == 302
+    assert response["Location"] == reverse("training:session_log", args=[session.pk])

@@ -83,8 +83,8 @@ def session_detail(request, pk):
     session = get_object_or_404(Session, pk=pk, athlete=request.user)
     if not session.is_finished:
         return redirect("training:session_log", session.pk)
-    exercises = session.exercises.select_related("exercise__category").prefetch_related("sets")
-    return render(request, "training/session_detail.html", {"session": session, "exercises": exercises})
+    services.load_details(session)
+    return render(request, "training/session_detail.html", {"session": session, "exercises": session.exercises.all()})
 
 
 @athlete_only

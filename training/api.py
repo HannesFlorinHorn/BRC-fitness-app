@@ -5,12 +5,14 @@ services.py and methode.py, as for the pages. Every query filters by
 request.user, like the pages (CLAUDE.md, Roles and permissions).
 """
 
+from django.shortcuts import get_object_or_404
 from django.utils.cache import add_never_cache_headers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import services
-from .serializers import HistorySessionSerializer, OpenSessionSerializer
+from .models import Session
+from .serializers import HistorySessionSerializer, OpenSessionSerializer, SessionDetailSerializer
 
 
 class ApiView(APIView):
@@ -52,3 +54,17 @@ class SessionListView(ApiView):
                 "sessions": HistorySessionSerializer(sessions, many=True).data,
             }
         )
+
+
+class SessionDetailView(ApiView):
+    """One of the athlete's own sessions, finished or still running
+    (is_finished tells which). Another athlete's id answers 404, exactly
+    like an id that does not exist."""
+
+    def get(self, request, pk):
+        # The 26-hour rule first, so a forgotten session comes back finished
+        # (or, with nothing logged, discarded: then 404).
+        services.get_open_session(request.user)
+        session = get_object_or_404(Session, pk=pk, athlete=request.user)
+        services.load_details(session)
+        return Response(SessionDetailSerializer(session).data)
